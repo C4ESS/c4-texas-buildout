@@ -126,7 +126,9 @@ const FLOWS=[
  {pts:["Abilene","Wichita Falls","Fort Worth"],hubs:["west","north"],drv:"ren"},
  {pts:["Dallas","Waco","Temple"],hubs:["north","south"],drv:"load"},
  {pts:["Waco","College Station"],hubs:["north","south"],drv:"load"},
- {pts:["Fort Worth","Dallas"],hubs:["west","north"],drv:"ren"}];
+ {pts:["Fort Worth","Dallas"],hubs:["west","north"],drv:"ren"},
+ {pts:["Victoria","Houston"],hubs:["lzCps","houston"],drv:"load"},
+ {pts:["Houston","Beaumont"],hubs:["houston","lzHouston"],drv:"load"}];
 function flowBasis(){const rt=E&&E.rt,ws=E&&E.ws,sd=E&&E.sd;if(!rt)return null;const w=ws&&ws.wind||0,pv=ws&&ws.solar||0,dem=sd&&sd.demand||0,pk=sd&&sd.peakFcst||dem||1;
  return {ren:Math.max(0,Math.min(1,dem?(w+pv)/dem:0.4)),wind:Math.max(0,Math.min(1,dem?w/dem*2:0.4)),load:Math.max(0,Math.min(1,pk?dem/pk:0.6)),w,pv,dem,pk};}
 function flowDir(f){const rt=E&&E.rt,B=flowBasis();const pa=rt&&rt[f.hubs[0]],pb=rt&&rt[f.hubs[1]];const pts=f.pts.slice();
