@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Texas Data Center Buildout: Impact Model, Grid Map and Feeder Simulation</title>
+<style>
+:root{--navy:#0d2238;--gold:#e2b04a;--bg:#f4f6f8}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:#1c2733;display:flex;flex-direction:column}
+header{background:var(--navy);color:#fff;border-bottom:3px solid var(--gold);flex:0 0 auto}
+.bar{max-width:1280px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{height:64px;width:auto;border-radius:8px}
+h1{font-size:1.05rem;margin:0;font-weight:700;line-height:1.3}h1 span{color:var(--gold);font-weight:600}
+.tabs{display:flex;gap:6px;margin-left:auto}
+.tabs button{background:rgba(255,255,255,.08);color:#dbe4ec;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+main{flex:1 1 auto;min-height:0;position:relative}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;display:none}
+iframe.on{display:block}
+.note{background:#e9eef3;color:#4a5a6a;font-size:.8rem;padding:4px 18px;text-align:center;flex:0 0 auto}
+@media(max-width:700px){.tabs{margin-left:0;width:100%}.tabs button{flex:1}}
+</style></head><body>
+<header><div class="bar"><img class="logo" id="logo" alt="C4 Energy Storage"><h1>The Texas data-center buildout <span>· impact model, grid map and feeder simulation</span></h1>
+<div class="tabs" role="tablist"><button role="tab" data-t="model" aria-selected="true">Impact model</button><button role="tab" data-t="map" aria-selected="false">Grid map &amp; feeder simulation</button></div></div></header>
+<main><iframe id="f_model" class="on" src="model.html?embed=1" title="ERCOT-wide impact model"></iframe><iframe id="f_map" title="Grid map and feeder simulation" allow="fullscreen" allowfullscreen></iframe></main>
+<div class="note">The scenario you pick in either tab carries over to the other. Prepared by C4 Energy Storage; model values are representative, not measurements.</div>
+<script src="logos.js"></script>
+<script>
+if(window.C4LOGOS)document.getElementById("logo").src=C4LOGOS.header;
+const F={model:document.getElementById("f_model"),map:document.getElementById("f_map")};let cur="model",scen="base";
+function show(t){cur=t;if(t==="map"&&!F.map.src)F.map.src="map.html?embed=1";for(const k in F)F[k].classList.toggle("on",k===t);document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));try{history.replaceState(null,"","#"+t)}catch(e){}}
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.t)));
+addEventListener("message",e=>{const d=e.data||{};if(d.tab&&F[d.tab])show(d.tab);if(d.scen){scen=d.scen;for(const k in F)if(F[k].contentWindow&&F[k].src&&F[k].contentWindow!==e.source)F[k].contentWindow.postMessage({scen,from:"shell"},"*");}});
+for(const k in F)F[k].addEventListener("load",()=>{if(scen!=="base"&&F[k].contentWindow)F[k].contentWindow.postMessage({scen,from:"shell"},"*");});
+if(location.hash==="#map")show("map");
+</script></body></html>
