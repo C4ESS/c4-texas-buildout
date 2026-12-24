@@ -17,6 +17,8 @@ button.b{border:1px solid var(--line);background:#fff;border-radius:8px;padding:
 .p-up{background:var(--up)}.p-down{background:var(--down)}.p-warn{background:var(--warn)}.p-navy{background:var(--navy2)}.p-gold{background:var(--gold);color:#1c2733}
 .grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:14px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 @media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+@media(max-width:640px){header{padding:14px 0}.brandrow{gap:12px}.logo{width:52px;height:52px}h1{font-size:1.15rem}header p{font-size:.84rem}.wrap{padding:0 10px}.panel{padding:12px 10px;margin:10px 0}.ph .small{display:block;width:100%}button.b{padding:9px 12px;min-height:40px}.row{gap:6px}.mapwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}svg.map{min-width:600px}svg.map text{font-size:13px}.legend{font-size:.8rem}table{font-size:.78rem}th,td{padding:4px 5px}.kpis{grid-template-columns:repeat(2,1fr)}.kpi .v{font-size:1.05rem}.present .view{padding:48px 8px 8px;height:calc(100vh - 150px)}.present .cap{padding:10px 12px;font-size:.95rem}}
+
 .mapwrap{position:relative;background:var(--map);border-radius:10px;overflow:hidden}
 svg.map{width:100%;height:auto;display:block}
 .legend{margin-top:10px;background:var(--map);color:#dbe4ec;font-size:.78rem;padding:10px 12px;border-radius:8px;line-height:1.5;display:grid;grid-template-columns:1fr 1fr;gap:2px 18px}.legend>div{display:flex;align-items:center;gap:8px}.legend #flowBasis{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.12);margin-top:4px;padding-top:6px}@media(max-width:700px){.legend{grid-template-columns:1fr}}
@@ -119,7 +121,9 @@ const FLOWS=[
  {pts:["Austin","San Antonio"],hubs:["lzAen","lzCps"],drv:"load"},
  {pts:["Fort Worth","Tyler","Houston"],hubs:["north","houston"],drv:"load"},
  {pts:["Temple","College Station","Houston"],hubs:["south","houston"],drv:"load"},
- {pts:["San Antonio","Victoria","Corpus Christi"],hubs:["lzCps","south"],drv:"load"}];
+ {pts:["San Antonio","Victoria","Corpus Christi"],hubs:["lzCps","south"],drv:"load"},
+ {pts:["Corpus Christi","McAllen"],hubs:["south","lzSouth"],drv:"load"},
+ {pts:["San Antonio","Laredo"],hubs:["lzCps","lzSouth"],drv:"load"}];
 function flowBasis(){const rt=E&&E.rt,ws=E&&E.ws,sd=E&&E.sd;if(!rt)return null;const w=ws&&ws.wind||0,pv=ws&&ws.solar||0,dem=sd&&sd.demand||0,pk=sd&&sd.peakFcst||dem||1;
  return {ren:Math.max(0,Math.min(1,dem?(w+pv)/dem:0.4)),wind:Math.max(0,Math.min(1,dem?w/dem*2:0.4)),load:Math.max(0,Math.min(1,pk?dem/pk:0.6)),w,pv,dem,pk};}
 function flowDir(f){const rt=E&&E.rt,B=flowBasis();const pa=rt&&rt[f.hubs[0]],pb=rt&&rt[f.hubs[1]];const pts=f.pts.slice();
