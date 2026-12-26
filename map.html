@@ -269,9 +269,9 @@ function paint(){const w=cv.width,h=cv.height;const now=performance.now();const 
    cx.fillStyle="#1d3a5c";cx.beginPath();cx.moveTo(ix,iy+40);for(let i=0;i<4;i++){cx.lineTo(ix+i*40+20,iy+16);cx.lineTo(ix+i*40+40,iy+40);}cx.lineTo(ix+160,iy+120);cx.lineTo(ix,iy+120);cx.closePath();cx.fill();
    for(let i=0;i<4;i++)lamp(ix+20+i*40,iy+52,5,lampOn(i),false);
    // motor + VFD
-   cx.save();cx.translate(ix+16,iy+78);cx.scale(1.35,1.35);motor(14,2,ang,down);cx.restore();txt("VFD + motor",ix+8,iy+120,"#9fb0c0","9px system-ui");if(down)tag(ix+70,iy+72,"TRIP","#c0392b");
+   cx.save();cx.translate(ix+18,iy+80);cx.scale(0.9,0.9);motor(14,8,ang,down);cx.restore();txt("VFD + motor",ix+14,iy+118,"#9fb0c0","9px system-ui");if(down)tag(ix+40,iy+78,"TRIP","#c0392b");
    // conveyor
-   cx.strokeStyle="#3a5a7f";cx.lineWidth=3;cx.beginPath();cx.moveTo(ix+90,iy+104);cx.lineTo(ix+156,iy+104);cx.stroke();for(let i=0;i<3;i++){const off=down?i*22:((t*18+i*22)%66);cx.fillStyle=down?"#55657a":"#f3c75f";cx.fillRect(ix+90+off,iy+96,10,8);}
+   cx.strokeStyle="#3a5a7f";cx.lineWidth=3;cx.beginPath();cx.moveTo(ix+100,iy+106);cx.lineTo(ix+156,iy+106);cx.stroke();for(let i=0;i<3;i++){const off=down?i*18:((t*18+i*18)%54);cx.fillStyle=down?"#55657a":"#f3c75f";cx.fillRect(ix+100+off,iy+98,9,8);}
    // PLC panel
    rr(ix+180,iy+30,70,90,4,"#132a44","#3a5a7f");txt("PLC",ix+205,iy+44,"#9fb0c0","9px system-ui");rr(ix+190,iy+50,50,26,2,down?"#5a1f1f":"#0f3d2a");txt(down?"FAULT":"RUN",ix+215,iy+67,down?"#ff9a9a":"#7fcf9a","bold 10px system-ui","center");
    for(let i=0;i<3;i++){cx.fillStyle=i===0?(down?"#e57373":"#7fcf9a"):"#3a5a7f";cx.beginPath();cx.arc(ix+196+i*14,iy+96,3,0,Math.PI*2);cx.fill();}
