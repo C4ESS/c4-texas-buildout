@@ -187,7 +187,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("#scen button");i
 /* ---------- feeder simulation ---------- */
 const F={swing:25,ssc:300,dist:2,ramp:false,stat:false,ind:false,sb:false,home:false,led:false,c4:false,run:true,brand:"c4",costHr:15000,shopHr:300};
 const cv=$("#feeder"),cx=cv.getContext("2d");
-let t=0,load=40,target=40,V=[],evts=[],lastStep=0,nextStep=4,flick=0,cnt={led:0,pos:0,vfd:0,comp:0,router:0,hvac:0,cool:0,plc:0};
+let t=0,load=40,target=40,V=[],evts=[],lastStep=0,nextStep=4,flick=0,cnt={led:0,pos:0,vfd:0,comp:0,router:0,hvac:0,cool:0,plc:0,flFac:0,flSb:0,flHome:0};
 let loadHist=[];
 // consequence clocks (simulated seconds)
 const CONS={fac:{downUntil:0,downDur:1,downTotal:0,stops:0,wasDown:false},sb:{posUntil:0,coolUntil:0,lostTotal:0},home:{routerUntil:0,hvacUntil:0,outTotal:0}};
@@ -224,7 +224,7 @@ function assess(dv){const L=[];const ledThr=F.led?0.03:0.005,strobe=F.led?0.08:0
  if(home>=0.11){if(!hmP){const k=t<CONS.home.routerUntil?0:hits(DEV.router,home);if(k){cnt.router+=k;CONS.home.routerUntil=Math.max(CONS.home.routerUntil,t+75);L.push(["home",home,`${k} of ${DEV.router.length} home routers and smart hubs reboot`]);}}else L.push(["home",home,"Homes ride through on "+protLabel("home")]);}
  if(sb>=0.16&&!sbP&&t>=CONS.sb.coolUntil){const k=hits(DEV.cooler,sb);if(k){cnt.cool+=k;cnt.comp+=k;CONS.sb.coolUntil=Math.max(CONS.sb.coolUntil,t+180);L.push(["sb",sb,`${k} of ${DEV.cooler.length} walk-in cooler compressors stall and restart under load`]);}}
  if(home>=0.16&&!hmP&&t>=CONS.home.hvacUntil){const k=hits(DEV.hvac,home);if(k){cnt.hvac+=k;cnt.comp+=k;CONS.home.hvacUntil=Math.max(CONS.home.hvacUntil,t+180);L.push(["home",home,`${k} of ${DEV.hvac.length} air-conditioning compressors stall and restart`]);}}
- if(led)cnt.led++;
+ if(led)cnt.led++;L.forEach(([k,,x])=>{if(/flicker|strobing/i.test(x)){if(k==="fac")cnt.flFac++;else if(k==="sb")cnt.flSb++;else cnt.flHome++;}});
  if(L.length){const tm=`t+${t.toFixed(0)}s${manual?" [button]":""}`;L.forEach(([k,v,x])=>evts.unshift(`${tm}  ${k==="fac"?"factory":k==="sb"?"shops":"homes"} sag ${(v*100).toFixed(1)}%  ${x}`));evts=evts.slice(0,40);$("#log").innerHTML=evts.map(x=>`<div>${x}</div>`).join("");}}
 /* ---- drawing helpers ---- */
 const mmss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor((s%3600)/60);return h?`${h} h ${String(m).padStart(2,"0")} m`:`${m} min`;};
@@ -284,7 +284,7 @@ function paint(){const w=cv.width,h=cv.height;const now=performance.now();const 
    // status + consequences
    txt(restarting?`RESTARTING · back up in ${mmss(CONS.fac.downUntil-t)}`:down?`LINE DOWN · restart in ${mmss(CONS.fac.downUntil-t)}`:P?(fl>0.05?"Running · lights flicker":"Running"):s>0.005&&fl>0.05?"Lights flicker":"Running",ix,y+190,restarting?"#f3c75f":down?"#ff9a9a":P?"#7fcf9a":"#dbe4ec","bold 11px system-ui");
    gauge(x+12,y+204,W-24,s,P,[[0.005,"flicker"],[0.10,"drives"],[0.15,"PLC"]]);
-   txt(`Drive trips ${cnt.vfd} · PLC faults ${cnt.plc} · line stops ${CONS.fac.stops}`,ix,y+248,"#c9d3dc","10px system-ui");
+   txt(`Flicker ${cnt.flFac} · drive trips ${cnt.vfd} · PLC faults ${cnt.plc} · line stops ${CONS.fac.stops}`,ix,y+248,"#c9d3dc","10px system-ui");
    txt(`Line down so far: ${mmss(CONS.fac.downTotal)}${F.costHr?` · ${money(CONS.fac.downTotal/3600*F.costHr)} lost`:""}`,ix,y+264,"#f3c75f","bold 11px system-ui");
    txt(P?"Deep sags transferred, line keeps running; shallow ones just flicker":"Every stop: scrap, restart, missed shipments",ix,y+282,"#9fb0c0","9px system-ui");}
   if(nb.k==="sb"){const posDown=t<CONS.sb.posUntil&&!P,coolDown=t<CONS.sb.coolUntil&&!P;
@@ -299,7 +299,7 @@ function paint(){const w=cv.width,h=cv.height;const now=performance.now();const 
    rr(ix+170,iy+92,70,30,3,"#132a44","#3a5a7f");fan(ix+190,iy+107,9,coolDown?0:ang*2,coolDown);txt("walk-in cooler",ix+204,iy+111,"#9fb0c0","9px system-ui");if(coolDown)tag(ix+206,iy+100,(CONS.sb.coolUntil-t)<45?"RESTART":"STALLED",(CONS.sb.coolUntil-t)<45?"#b7791f":"#c0392b");
    txt(posDown||coolDown?(posDown?"Checkout down":"Cooler restarting under load"):P?(fl>0.05?"Open · sign flickers":"Open"):fl>0.05?"Sign and lights flicker":"Open",ix,y+190,(posDown||coolDown)?"#ff9a9a":P?"#7fcf9a":"#dbe4ec","bold 11px system-ui");
    gauge(x+12,y+204,W-24,s,P,[[0.005,"flicker"],[0.12,"registers"],[0.18,"coolers"]]);
-   txt(`Register reboots ${cnt.pos} · cooler stalls ${cnt.cool}`,ix,y+248,"#c9d3dc","10px system-ui");
+   txt(`Flicker ${cnt.flSb} · register reboots ${cnt.pos} · cooler stalls ${cnt.cool}`,ix,y+248,"#c9d3dc","10px system-ui");
    txt(`Checkout and cooling lost: ${mmss(CONS.sb.lostTotal)}${F.shopHr?` · ${money(CONS.sb.lostTotal/3600*F.shopHr)} in sales`:""}`,ix,y+264,"#f3c75f","bold 11px system-ui");
    txt(P?"Registers and coolers never notice; a flicker at worst":"Abandoned sales, spoiled stock, service calls",ix,y+282,"#9fb0c0","9px system-ui");}
   if(nb.k==="home"){const rDown=t<CONS.home.routerUntil&&!P,hDown=t<CONS.home.hvacUntil&&!P;
@@ -313,7 +313,7 @@ function paint(){const w=cv.width,h=cv.height;const now=performance.now();const 
    rr(ix+196,iy+60,50,32,2,"#132a44","#3a5a7f");rr(ix+200,iy+64,42,22,1,rDown?"#1a1a2a":"#15405f");txt("TV",ix+221,iy+79,rDown?"#555":"#9fd3ff","bold 9px system-ui","center");
    txt(rDown||hDown?(hDown?"A/C stalled, restarting under load":"Internet down, devices rebooting"):P?(fl>0.05?"Normal evening · lights flicker":"Normal evening"):fl>0.05?"Lights flicker":"Normal evening",ix,y+190,(rDown||hDown)?"#ff9a9a":P?"#7fcf9a":"#dbe4ec","bold 11px system-ui");
    gauge(x+12,y+204,W-24,s,P,[[0.005,"flicker"],[0.12,"routers"],[0.18,"A/C"]]);
-   txt(`Flicker events ${cnt.led} · router reboots ${cnt.router} · A/C stalls ${cnt.hvac}`,ix,y+248,"#c9d3dc","10px system-ui");
+   txt(`Flicker ${cnt.flHome} · router reboots ${cnt.router} · A/C stalls ${cnt.hvac}`,ix,y+248,"#c9d3dc","10px system-ui");
    txt(`Outage-like time: ${mmss(CONS.home.outTotal)}`,ix,y+264,"#f3c75f","bold 11px system-ui");
    txt(P?"Routers and A/C keep running; shallow sags still flicker":"Complaints to the utility; nothing they can fix soon",ix,y+282,"#9fb0c0","9px system-ui");}
  });
