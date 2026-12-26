@@ -68,7 +68,7 @@ body.embed header .logo,body.embed header h1{display:none}body.embed header .bra
 <h3>Event log</h3><div class="events" id="log"></div></div>
 <div>
 <h3>The fix</h3>
-<label class="tog"><input type="checkbox" id="m_c4"> C4 one-system battery at the customer's main (grid-forming, at the point of interconnection)</label><p class="small" style="margin:2px 0 8px">A static transfer switch at the main opens in under a quarter-cycle when the utility voltage sags, the battery's grid-forming inverter carries the whole site through the event, and it re-synchronises when the wire recovers. The same unit smooths the site's own load steps and shaves the 4CP bill. It protects its own site only; turning it on here protects all three sites shown.</p>
+<label class="tog"><input type="checkbox" id="m_c4"> One-System Battery at the customer's main (grid-forming, at the point of interconnection)</label><p class="small" style="margin:2px 0 8px">A static transfer switch at the main opens in under a quarter-cycle when the utility voltage sags, the battery's grid-forming inverter carries the whole site through the event, and it re-synchronises when the wire recovers. The same unit smooths the site's own load steps and shaves the 4CP bill. It protects its own site only; turning it on here protects all three sites shown.</p>
 <div class="ctrl"><label>Factory lost production, dollars per hour of downtime (ask the customer; $15,000 is a typical mid-size plant, auto and pharma run $100,000+; set 0 to hide money)</label><input type="number" id="costHr" min="0" step="1000" value="15000" class="b" style="width:100%"></div>
 <div class="ctrl"><label>Shop lost sales, dollars per hour checkout is down</label><input type="number" id="shopHr" min="0" step="50" value="300" class="b" style="width:100%"></div>
 <button class="b" id="detailsBtn" style="margin:6px 0 10px">Show the sliders and other mitigations</button>
@@ -89,7 +89,7 @@ body.embed header .logo,body.embed header h1{display:none}body.embed header .bra
 <ul class="small" style="margin:0 0 10px 18px;padding:0;line-height:1.5">
 <li><b>How deep the sag is:</b> the size of the load jump divided by how strong the feeder is. A weak feeder or a bigger jump means a deeper sag, and it gets worse the farther you are from the substation.</li>
 <li><b>When things drop out</b> (from the ITIC, SEMI F47 and NEMA MG1 equipment curves): lights flicker at 0.5%, registers and routers reset near 12%, motor drives trip at 10–20%, compressors stall at 18–30%.</li>
-<li><b>The fix:</b> a C4 one-system battery at the customer's main. A fast switch opens in a few milliseconds when the wire sags past the transfer setting (about 8% here), the battery carries the building, and it reconnects when the wire recovers. Shallower sags do not trigger a transfer, so a nuisance flicker in the lights remains. It protects only the site it is installed at.</li>
+<li><b>The fix:</b> a One-System Battery at the customer's main. A fast switch opens in a few milliseconds when the wire sags past the transfer setting (about 8% here), the battery carries the building, and it reconnects when the wire recovers. Shallower sags do not trigger a transfer, so a nuisance flicker in the lights remains. It protects only the site it is installed at.</li>
 <li><b>The numbers</b> (restart times, counts, dollars) are typical values to show the pattern, not a measurement of any real site.</li>
 </ul>
 <p class="small"><b>What this is, and is not.</b> The simulation models <b>flicker</b>: repeated voltage sags from load steps, with the sine wave intact but shorter (IEEE 1159 "voltage fluctuation and flicker"; IEEE 1453 Pst/Plt indices; the proposed ERCOT swing limit targets exactly this). It does not model <b>harmonics</b>, the waveform distortion drawn by rectifiers, drives and switch-mode supplies, which heats transformers and motors and is limited at the point of common coupling by IEEE 519 (TDD/THD). A GPU hall produces both: the load steps are the flicker source, the UPS rectifier and drives are the harmonic source, and they are controlled separately, flicker by load ramp limits and power capping at the servers and UPS, harmonics by low-distortion rectifiers and drive front ends. "Dirty power" is the everyday term for the whole family.</p>
@@ -196,7 +196,7 @@ const DISTF={fac:0.5,sb:1.0,home:1.75};const XFER=0.08; // relay MID transfers a
 function sag(){const dL=Math.abs(load-prevLoad);let dv=dL/F.ssc;dv*=1+F.dist*0.12;if(F.stat)dv*=0.4;return Math.min(0.6,dv);}
 function sagAt(dv,k){return Math.min(0.6,dv*(1+F.dist*DISTF[k]*0.12)/(1+F.dist*0.12));}
 function prot(k){if(F.c4)return true;return k==="fac"?F.ind:k==="sb"?(F.sb||F.led):(F.home||F.led);}
-function protLabel(k){if(F.c4)return "C4 one-system battery";return k==="fac"?"250 kW BESS":k==="sb"?(F.sb?"hybrid BESS":"UPS / LED"):(F.home?"home BESS":"UPS / LED");}
+function protLabel(k){if(F.c4)return "One-System Battery";return k==="fac"?"250 kW BESS":k==="sb"?(F.sb?"hybrid BESS":"UPS / LED"):(F.home?"home BESS":"UPS / LED");}
 let prevLoad=40,held=0,manual=false;
 function step(dt){t+=dt;if(t>nextStep){const dir=target>50?-1:(Math.random()<0.6?1:-1);target=Math.max(10,Math.min(90,target+dir*F.swing*(Math.random()<0.3?0.7+Math.random()*0.5:0.15+Math.random()*0.35)));lastStep=t;nextStep=t+12+Math.random()*25;}
  prevLoad=load;const rate=F.ramp?2*dt:1000;const d=target-load;load+=Math.sign(d)*Math.min(Math.abs(d),rate);
@@ -319,7 +319,7 @@ function paint(){const w=cv.width,h=cv.height;const now=performance.now();const 
  });
  /* ---- bottom strip: the fix state ---- */
  cx.fillStyle=F.c4?"rgba(27,138,76,.25)":"rgba(192,57,43,.18)";cx.fillRect(0,512,900,48);
- const fixName="C4 one-system battery at the customer's main";
+ const fixName="One-System Battery at the customer's main";
  if(F.c4){txt(`THE FIX IS ON · ${fixName}`,14,530,"#b9f0cf","bold 12px system-ui");txt("Deep sags: the main transfers to the battery in milliseconds and nothing inside drops out. Shallow sags still reach the lights as a flicker, a nuisance, not a loss.",14,548,"#b9f0cf","11px system-ui");}else{txt("THE FIX IS OFF · every site shown is exposed to the neighbor's swings",14,530,"#ffc9c4","bold 12px system-ui");txt("Source-side fixes (ERCOT swing limit, utility STATCOM) are proposals and multi-year programmes on someone else's budget.",14,548,"#ffc9c4","11px system-ui");}
  if(STORY.on)storyOverlay();}
 function gauge(x,y,w,s,P,marks){cx.fillStyle="#071320";cx.fillRect(x,y,w,10);const pct=Math.min(1,s/0.35);cx.fillStyle=P?"#1b8a4c":s>0.18?"#c0392b":s>0.10?"#e57373":s>0.005?"#f3c75f":"#7fcf9a";cx.fillRect(x,y,w*pct,10);
