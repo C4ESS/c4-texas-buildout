@@ -61,23 +61,32 @@ body.embed header .logo,body.embed header h1{display:none}body.embed header .bra
 
 <section class="panel" id="feederSec"><div class="ph"><h2>Feeder simulation</h2><span class="pill p-gold">Simulation</span><span class="small" id="feederWhere">Click a cluster on the map, or use the default</span></div><div id="dcInfo" class="small" style="margin:-4px 0 10px;padding:10px 12px;border:1px solid #d7dee6;border-radius:8px;background:#f7f9fb"></div>
 <div class="grid2">
-<div><canvas class="feeder" id="feeder" width="900" height="560"></canvas>
-<div class="row" style="margin-top:8px"><button class="b" id="runBtn" aria-pressed="true">Running</button><button class="b" id="stepBtn">Fire a load step now</button><span class="small">Time runs about 20x faster than real time so a minute of feeder life takes a few seconds.</span></div>
+<div><div class="row" style="margin:0 0 8px;gap:8px;flex-wrap:wrap"><button class="b primary" id="storyBtn">▶ Play the story</button><button class="b" id="fixBtn" aria-pressed="false">Turn the fix ON</button><button class="b" id="runBtn" aria-pressed="true">Running</button><button class="b" id="stepBtn">Fire a load step now</button><button class="b" id="resetBtn">Reset counters</button></div>
+<div id="storyBar" style="display:none;align-items:flex-start;gap:10px;margin:0 0 8px;padding:10px 12px;border-left:4px solid var(--gold);background:#0d2238;color:#fff;border-radius:6px"><div id="storyCap" style="flex:1;line-height:1.45;font-size:.95rem"></div><div style="display:flex;flex-direction:column;gap:4px;min-width:92px"><span class="small" id="storyIdx" style="color:#c9d3dc;text-align:center"></span><button class="b" id="storyPrev">Back</button><button class="b" id="storyNext">Next</button><button class="b" id="storyPause">Pause</button><button class="b" id="storyExit">Exit</button></div></div>
+<canvas class="feeder" id="feeder" width="900" height="560"></canvas>
+<p class="small" style="margin:6px 0 0">Time runs about 12x faster than real time; a minute of feeder life takes about five seconds. Lights dim and brighten with real flicker; a red tag means equipment has dropped out and the counter below it shows what that costs in minutes.</p>
 <h3>Event log</h3><div class="events" id="log"></div></div>
 <div>
+<h3>The fix</h3>
+<label class="tog"><input type="checkbox" id="m_c4"> Battery at the customer's main (point of interconnection)</label><p class="small" style="margin:2px 0 8px">Smooths the fast part of every load step, injects VARs to hold the bus, rides through the remainder. One system for power quality, 4CP savings and backup; turning it on protects all three sites shown.</p>
+<div class="ctrl"><label>How to name it on screen</label><select id="brandSel" class="b" style="width:100%"><option value="c4">C4 one-system battery at the main</option><option value="generic">Battery at the customer's main (no brand)</option></select></div>
+<div class="ctrl"><label>Factory cost of downtime, $ per hour (0 = don't show money)</label><input type="number" id="costHr" min="0" step="500" value="0" class="b" style="width:100%"></div>
+<button class="b" id="detailsBtn" style="margin:6px 0 10px">Show the sliders and other mitigations</button>
+<div id="feederDetails" style="display:none">
 <h3>The data center</h3>
 <div class="ctrl"><label>Load swing per step (MW)</label><span class="v" id="v_swing">25</span><input type="range" id="i_swing" min="2" max="60" value="25" step="1"></div>
 <div class="ctrl"><label>Feeder strength at the shared point (short-circuit MVA)</label><span class="v" id="v_ssc">300</span><input type="range" id="i_ssc" min="60" max="800" value="300" step="10"></div>
 <div class="ctrl"><label>Homes' distance down the feeder (miles; factory at half, shops at the same)</label><span class="v" id="v_dist">2</span><input type="range" id="i_dist" min="0" max="8" value="2" step="0.5"></div>
-<h3>Mitigation</h3>
-<label class="tog"><input type="checkbox" id="m_ramp"> ERCOT swing limit at the data center (10 MW per 5 s, proposed)</label>
-<label class="tog"><input type="checkbox" id="m_stat"> Utility STATCOM at the substation (cuts sag depth ~60%)</label>
-<label class="tog"><input type="checkbox" id="m_ind"> Factory: 250 kW / 60 kWh high-rate battery, UPS-grade inverter</label>
-<label class="tog"><input type="checkbox" id="m_sb"> Small business: 30-60 kWh hybrid-inverter battery, sub-20 ms transfer</label>
-<label class="tog"><input type="checkbox" id="m_home"> Homes: 10-30 kWh home battery with backup transfer</label>
+<h3>Other mitigations (source-side and per-site)</h3>
+<label class="tog"><input type="checkbox" id="m_ramp"> ERCOT swing limit at the data center (10 MW per 5 s, proposed; years out)</label>
+<label class="tog"><input type="checkbox" id="m_stat"> Utility STATCOM at the substation (cuts sag depth ~60%; utility programme)</label>
+<label class="tog"><input type="checkbox" id="m_ind"> Factory only: 250 kW / 60 kWh high-rate battery</label>
+<label class="tog"><input type="checkbox" id="m_sb"> Small business only: 30-60 kWh hybrid-inverter battery</label>
+<label class="tog"><input type="checkbox" id="m_home"> Homes only: 10-30 kWh home battery with backup transfer</label>
 <label class="tog"><input type="checkbox" id="m_led"> Homes and shops: flicker-free LED drivers, point-of-use UPS on routers and registers</label>
+</div>
 <h3>How it is modelled</h3>
-<p class="small">The sag at the shared point is the load step divided by the feeder's short-circuit strength (a source-impedance voltage divider), and it grows with distance down the feeder. Equipment responds on standard tolerance curves: LEDs show visible flicker above about 0.5% repetitive change and strobing above 2%; the factory sits nearest the substation, shops farther out and homes farthest, so each sees a deeper sag; sensitive drives start nuisance-tripping at about 10% sag and all trip by 20% (ITIC); point-of-sale terminals and home routers on cheap adapters start dropping at about 12% and all reset by 25%; compressors begin to stumble at about 18% and stall by 30%, then restart under load. The feeder carries a population of devices (6 drives, 10 terminals, 20 routers, 12 compressors) with dropout settings spread across those ranges, and steps vary in size, so a given sag takes out some devices and spares others, as on a real feeder. A battery behind a UPS-grade or hybrid inverter holds its own site's voltage through the sag, lights included, but only that site: the simulation's three neighbors stand for a protected factory, shop and home, and neighbors without one still see every sag. The swing limit turns a step into a ramp; a STATCOM injects reactive power to hold voltage; a battery behind a UPS-grade or hybrid inverter carries its branch through the sag. Numbers are representative, not a measurement of any site.</p><p class="small"><b>What this is, and is not.</b> The simulation models <b>flicker</b>: repeated voltage sags from load steps, with the sine wave intact but shorter (IEEE 1159 "voltage fluctuation and flicker"; IEEE 1453 Pst/Plt indices; the proposed ERCOT swing limit targets exactly this). It does not model <b>harmonics</b>, the waveform distortion drawn by rectifiers, drives and switch-mode supplies, which heats transformers and motors and is limited at the point of common coupling by IEEE 519 (TDD/THD). A GPU hall produces both: the load steps are the flicker source, the UPS rectifier and drives are the harmonic source, and they are controlled separately, flicker by load ramp limits and power capping at the servers and UPS, harmonics by low-distortion rectifiers and drive front ends. "Dirty power" is the everyday term for the whole family.</p>
+<p class="small">The sag at the shared point is the load step divided by the feeder's short-circuit strength (a source-impedance voltage divider), and it grows with distance down the feeder. Equipment responds on standard tolerance curves: LEDs show visible flicker above about 0.5% repetitive change and strobing above 2%; the factory sits nearest the substation, shops farther out and homes farthest, so each sees a deeper sag; sensitive drives start nuisance-tripping at about 10% sag and all trip by 20% (ITIC); point-of-sale terminals and home routers on cheap adapters start dropping at about 12% and all reset by 25%; compressors begin to stumble at about 18% and stall by 30%, then restart under load. The feeder carries a population of devices (6 drives, 10 terminals, 20 routers, 12 compressors) with dropout settings spread across those ranges, and steps vary in size, so a given sag takes out some devices and spares others, as on a real feeder. The fix is a battery at the customer's main service (the point of interconnection) behind a grid-forming or UPS-grade inverter: it holds its own site's bus through the sag, lights included, but only that site. The three neighbors stand for a protected factory, shop and home; a neighbor without one still sees every sag. Downtime minutes use typical restart times (drives and PLC 10–45 min, registers about 2 min, compressors 5–6 min anti-short-cycle). The swing limit turns a step into a ramp; a STATCOM injects reactive power to hold voltage; a battery behind a UPS-grade or hybrid inverter carries its branch through the sag. Numbers are representative, not a measurement of any site.</p><p class="small"><b>What this is, and is not.</b> The simulation models <b>flicker</b>: repeated voltage sags from load steps, with the sine wave intact but shorter (IEEE 1159 "voltage fluctuation and flicker"; IEEE 1453 Pst/Plt indices; the proposed ERCOT swing limit targets exactly this). It does not model <b>harmonics</b>, the waveform distortion drawn by rectifiers, drives and switch-mode supplies, which heats transformers and motors and is limited at the point of common coupling by IEEE 519 (TDD/THD). A GPU hall produces both: the load steps are the flicker source, the UPS rectifier and drives are the harmonic source, and they are controlled separately, flicker by load ramp limits and power capping at the servers and UPS, harmonics by low-distortion rectifiers and drive front ends. "Dirty power" is the everyday term for the whole family.</p>
 </div></div></section>
 
 <section class="panel"><div class="ph"><h2>Sources and notes</h2></div><div class="links" id="src"></div></section>
@@ -170,72 +179,184 @@ document.addEventListener("click",e=>{const b=e.target.closest("#scen button");i
  if(e.target.id==="kvBtn"){S.kv=!S.kv;e.target.setAttribute("aria-pressed",S.kv);draw();}
  if(e.target.id==="flowBtn"){S.flow=!S.flow;e.target.setAttribute("aria-pressed",S.flow);draw();}});
 /* ---------- feeder simulation ---------- */
-const F={swing:25,ssc:300,dist:2,ramp:false,stat:false,ind:false,sb:false,home:false,led:false,run:true};
+const F={swing:25,ssc:300,dist:2,ramp:false,stat:false,ind:false,sb:false,home:false,led:false,c4:false,run:true,brand:"c4",costHr:0};
 const cv=$("#feeder"),cx=cv.getContext("2d");
-let t=0,load=40,target=40,V=[],evts=[],lastStep=0,nextStep=4,flick=0,cnt={led:0,pos:0,vfd:0,comp:0,router:0,home:0,sb:0,fac:0};
-const NEIGH=[{k:"fac",n:"Factory (VFDs, PLCs, LED high-bays)",x:600,y:300},{k:"sb",n:"Small businesses (POS, LED, coolers)",x:600,y:400},{k:"home",n:"Homes (LED, routers, HVAC)",x:600,y:500}];
-function sag(){const dL=Math.abs(load-prevLoad);let dv=dL/F.ssc;dv*=1+F.dist*0.12;if(F.stat)dv*=0.4;return Math.min(0.6,dv);}
-let prevLoad=40,held=0,manual=false;
-function step(dt){t+=dt;if(t>nextStep){const dir=target>50?-1:(Math.random()<0.6?1:-1);target=Math.max(10,Math.min(90,target+dir*F.swing*(0.45+Math.random()*0.75)));lastStep=t;nextStep=t+3+Math.random()*5;}
- prevLoad=load;const rate=F.ramp?2*dt:1000;const d=target-load;load+=Math.sign(d)*Math.min(Math.abs(d),rate);
- const inst=sag();if(inst>held){held=inst;if(inst>0.004){flick=Math.max(flick,inst);assess(inst);}else if(manual&&inst>0){evts.unshift(`t+${t.toFixed(0)}s manual step: sag ${(inst*100).toFixed(2)}% (below the visible threshold with these settings)`);evts=evts.slice(0,40);$("#log").innerHTML=evts.map(x=>`<div>${x}</div>`).join("");}manual=false;}const v=1-held;V.push(v);if(V.length>300)V.shift();held*=0.8;flick*=0.9;}
+let t=0,load=40,target=40,V=[],evts=[],lastStep=0,nextStep=4,flick=0,cnt={led:0,pos:0,vfd:0,comp:0,router:0,hvac:0,cool:0,plc:0};
+let loadHist=[];
+// consequence clocks (simulated seconds)
+const CONS={fac:{downUntil:0,downTotal:0,stops:0},sb:{posUntil:0,coolUntil:0,lostTotal:0},home:{routerUntil:0,hvacUntil:0,outTotal:0}};
+const NEIGH=[{k:"fac",n:"Factory",sub:"drives, PLCs, high-bay LEDs",x:20},{k:"sb",n:"Small businesses",sub:"registers, LED signs, coolers",x:310},{k:"home",n:"Homes",sub:"lights, routers, air conditioning",x:600}];
 const DISTF={fac:0.5,sb:1.0,home:1.75};
+function sag(){const dL=Math.abs(load-prevLoad);let dv=dL/F.ssc;dv*=1+F.dist*0.12;if(F.stat)dv*=0.4;return Math.min(0.6,dv);}
 function sagAt(dv,k){return Math.min(0.6,dv*(1+F.dist*DISTF[k]*0.12)/(1+F.dist*0.12));}
+function prot(k){if(F.c4)return true;return k==="fac"?F.ind:k==="sb"?(F.sb||F.led):(F.home||F.led);}
+function protLabel(k){if(F.c4)return F.brand==="c4"?"C4 one-system battery at the main":"Battery at the main";return k==="fac"?"250 kW BESS":k==="sb"?(F.sb?"hybrid BESS":"UPS / LED"):(F.home?"home BESS":"UPS / LED");}
+let prevLoad=40,held=0,manual=false;
+function step(dt){t+=dt;if(t>nextStep){const dir=target>50?-1:(Math.random()<0.6?1:-1);target=Math.max(10,Math.min(90,target+dir*F.swing*(0.45+Math.random()*0.75)));lastStep=t;nextStep=t+12+Math.random()*25;}
+ prevLoad=load;const rate=F.ramp?2*dt:1000;const d=target-load;load+=Math.sign(d)*Math.min(Math.abs(d),rate);
+ loadHist.push(load);if(loadHist.length>240)loadHist.shift();
+ const inst=sag();if(inst>held){held=inst;if(inst>0.004){flick=Math.max(flick,inst);assess(inst);}else if(manual&&inst>0){logLine(`t+${t.toFixed(0)}s manual step: sag ${(inst*100).toFixed(2)}% (below the visible threshold with these settings)`);}manual=false;}const v=1-held;V.push(v);if(V.length>300)V.shift();held*=0.8;flick*=0.9;
+ // consequence clocks accrue while down
+ if(!prot('fac')&&t<CONS.fac.downUntil)CONS.fac.downTotal+=dt;
+ if(!prot('sb')&&(t<CONS.sb.posUntil||t<CONS.sb.coolUntil))CONS.sb.lostTotal+=dt;
+ if(!prot('home')&&(t<CONS.home.routerUntil||t<CONS.home.hvacUntil))CONS.home.outTotal+=dt;}
+function logLine(x){evts.unshift(x);evts=evts.slice(0,40);$("#log").innerHTML=evts.map(x=>`<div>${x}</div>`).join("");}
 // device populations on the feeder, each with its own dropout threshold (fraction of nominal voltage lost)
 const lin=(n,a,b)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
 const DEV={vfd:lin(6,0.10,0.22),pos:lin(10,0.12,0.28),cooler:lin(4,0.18,0.34),router:lin(20,0.12,0.30),hvac:lin(8,0.18,0.34)};
 const hits=(arr,v)=>arr.filter(th=>v>=th*(0.9+Math.random()*0.2)).length;
 function assess(dv){const L=[];const ledThr=F.led?0.03:0.005,strobe=F.led?0.08:0.02;
  const fac=sagAt(dv,"fac"),sb=sagAt(dv,"sb"),home=sagAt(dv,"home");let led=false;
- const facP=F.led||F.ind,sbP=F.led||F.sb,hmP=F.led||F.home;
+ const facP=prot("fac"),sbP=prot("sb"),hmP=prot("home");
  if(sb>=strobe&&!sbP){L.push(["sb",sb,"LED signage strobing; dimmable LEDs flicker"]);led=true;}else if(sb>=ledThr&&!sbP){L.push(["sb",sb,"Visible LED flicker in shops"]);led=true;}
  if(fac>=ledThr&&!facP){L.push(["fac",fac,fac>=strobe?"High-bay LED lighting flickers on the plant floor; inspection cameras lose frames":"Visible flicker in the plant's LED high-bays"]);led=true;}
  if(home>=ledThr&&!hmP){L.push(["home",home,"Visible LED flicker in homes"]);led=true;}
- if(!led&&!F.led&&home>=strobe&&facP&&sbP&&hmP)L.push(["home",home,"Backed-up factory, shops and homes ride through; any neighbor without a battery still sees this flicker"]);
- if(fac>=0.09){if(!F.ind){const k=hits(DEV.vfd,fac);if(k){cnt.vfd+=k;L.push(["fac",fac,`${k} of ${DEV.vfd.length} drives trip on undervoltage${k===DEV.vfd.length?": line stops":""}`]);}}else L.push(["fac",fac,"Factory rides through on its high-rate battery"]);}
- if(sb>=0.11){if(!F.sb&&!F.led){const k=hits(DEV.pos,sb);if(k){cnt.pos+=k;L.push(["sb",sb,`${k} of ${DEV.pos.length} point-of-sale terminals and alarm panels reboot`]);}}else L.push(["sb",sb,"Shops ride through"+(F.sb?" on the hybrid-inverter battery":" with point-of-use UPS")]);}
- if(home>=0.11){if(!F.home&&!F.led){const k=hits(DEV.router,home);if(k){cnt.router+=k;L.push(["home",home,`${k} of ${DEV.router.length} home routers and smart hubs reboot`]);}}else L.push(["home",home,"Homes ride through"+(F.home?" on the home battery":" with protected electronics")]);}
- if(sb>=0.16&&!F.sb){const k=hits(DEV.cooler,sb);if(k){cnt.comp+=k;L.push(["sb",sb,`${k} of ${DEV.cooler.length} walk-in cooler compressors stall and restart under load`]);}}
- if(home>=0.16&&!F.home){const k=hits(DEV.hvac,home);if(k){cnt.comp+=k;L.push(["home",home,`${k} of ${DEV.hvac.length} HVAC compressors stall and restart`]);}}
- if(led&&!F.led)cnt.led++;
+ if(!led&&home>=strobe&&facP&&sbP&&hmP)L.push(["home",home,"Protected sites ride through; any neighbor without a battery still sees this flicker"]);
+ if(fac>=0.09){if(!facP){const k=t<CONS.fac.downUntil?0:hits(DEV.vfd,fac);if(k){cnt.vfd+=k;const mins=10+Math.round(25*k/DEV.vfd.length);CONS.fac.downUntil=Math.max(CONS.fac.downUntil,t+mins*60);CONS.fac.stops++;if(fac>=0.15){cnt.plc++;}L.push(["fac",fac,`${k} of ${DEV.vfd.length} drives trip on undervoltage${fac>=0.15?"; PLC browns out":""} — line down, ${mins} min to restart`]);}}else L.push(["fac",fac,"Factory rides through on "+protLabel("fac")]);}
+ if(sb>=0.11){if(!sbP){const k=t<CONS.sb.posUntil?0:hits(DEV.pos,sb);if(k){cnt.pos+=k;CONS.sb.posUntil=Math.max(CONS.sb.posUntil,t+120);L.push(["sb",sb,`${k} of ${DEV.pos.length} registers and card readers reboot mid-sale`]);}}else L.push(["sb",sb,"Shops ride through on "+protLabel("sb")]);}
+ if(home>=0.11){if(!hmP){const k=t<CONS.home.routerUntil?0:hits(DEV.router,home);if(k){cnt.router+=k;CONS.home.routerUntil=Math.max(CONS.home.routerUntil,t+120);L.push(["home",home,`${k} of ${DEV.router.length} home routers and smart hubs reboot`]);}}else L.push(["home",home,"Homes ride through on "+protLabel("home")]);}
+ if(sb>=0.16&&!sbP&&t>=CONS.sb.coolUntil){const k=hits(DEV.cooler,sb);if(k){cnt.cool+=k;cnt.comp+=k;CONS.sb.coolUntil=Math.max(CONS.sb.coolUntil,t+360);L.push(["sb",sb,`${k} of ${DEV.cooler.length} walk-in cooler compressors stall and restart under load`]);}}
+ if(home>=0.16&&!hmP&&t>=CONS.home.hvacUntil){const k=hits(DEV.hvac,home);if(k){cnt.hvac+=k;cnt.comp+=k;CONS.home.hvacUntil=Math.max(CONS.home.hvacUntil,t+300);L.push(["home",home,`${k} of ${DEV.hvac.length} air-conditioning compressors stall and restart`]);}}
+ if(led)cnt.led++;
  if(L.length){const tm=`t+${t.toFixed(0)}s${manual?" [button]":""}`;L.forEach(([k,v,x])=>evts.unshift(`${tm}  ${k==="fac"?"factory":k==="sb"?"shops":"homes"} sag ${(v*100).toFixed(1)}%  ${x}`));evts=evts.slice(0,40);$("#log").innerHTML=evts.map(x=>`<div>${x}</div>`).join("");}}
-function paint(){const w=cv.width,h=cv.height;cx.fillStyle="#0b1a2b";cx.fillRect(0,0,w,h);
+/* ---- drawing helpers ---- */
+const mmss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor((s%3600)/60);return h?`${h} h ${String(m).padStart(2,"0")} m`:`${m} min`;};
+const money=v=>v>=1000?`$${(v/1000).toFixed(v>=10000?0:1)}k`:`$${Math.round(v)}`;
+function rr(x,y,w,h,r,fill,stroke){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath();if(fill){cx.fillStyle=fill;cx.fill();}if(stroke){cx.strokeStyle=stroke;cx.lineWidth=1;cx.stroke();}}
+function txt(s,x,y,c,f,al){cx.fillStyle=c||"#dbe4ec";cx.font=f||"11px system-ui";cx.textAlign=al||"left";cx.fillText(s,x,y);cx.textAlign="left";}
+function lamp(x,y,r,on,warm){const a=0.18+0.82*on;cx.fillStyle=`rgba(${warm?"255,214,120":"220,236,255"},${a})`;cx.beginPath();cx.arc(x,y,r,0,Math.PI*2);cx.fill();if(on>0.6){cx.fillStyle=`rgba(255,230,160,${(on-0.6)*0.5})`;cx.beginPath();cx.arc(x,y,r*2.2,0,Math.PI*2);cx.fill();}}
+function fan(x,y,r,ang,stalled){cx.strokeStyle=stalled?"#e57373":"#9fd3ff";cx.lineWidth=2;cx.beginPath();cx.arc(x,y,r,0,Math.PI*2);cx.stroke();for(let i=0;i<3;i++){const a=ang+i*2.094;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+Math.cos(a)*(r-2),y+Math.sin(a)*(r-2));cx.stroke();}}
+function tag(x,y,s,bg){cx.font="bold 9px system-ui";const w=cx.measureText(s).width+10;rr(x,y-10,w,14,3,bg);txt(s,x+5,y+1,"#fff","bold 9px system-ui");return w;}
+let ang=0,lastPaint=performance.now();
+function paint(){const w=cv.width,h=cv.height;const now=performance.now();const rdt=Math.min(0.1,(now-lastPaint)/1000);lastPaint=now;
+ cx.fillStyle="#0b1a2b";cx.fillRect(0,0,w,h);
  const dv=1-(V[V.length-1]||1);const sagNow=dv;
- // substation and feeder
- cx.strokeStyle="#8fb3d9";cx.lineWidth=3;cx.beginPath();cx.moveTo(60,120);cx.lineTo(60,520);cx.stroke();
- cx.fillStyle="#dbe4ec";cx.font="bold 13px system-ui";cx.fillText("Substation",20,100);cx.font="11px system-ui";cx.fillText(`feeder strength ${F.ssc} MVA${F.stat?" + STATCOM":""}`,20,114);
- // branches
- const branch=(y,label,bad)=>{cx.strokeStyle=bad?"#c0392b":"#8fb3d9";cx.lineWidth=2;cx.beginPath();cx.moveTo(60,y);cx.lineTo(560,y);cx.stroke();};
- // data center branch
- branch(200,"",false);cx.fillStyle="#e8734a";cx.fillRect(300,160,170,80);cx.fillStyle="#fff";cx.font="bold 13px system-ui";cx.fillText("Data center",312,182);cx.font="11px system-ui";cx.fillText(`load ${load.toFixed(0)} MW${F.ramp?" (ramp-limited)":""}`,312,200);
- cx.fillStyle="#132a44";cx.fillRect(312,208,146,14);cx.fillStyle="#f3c75f";cx.fillRect(312,208,146*load/100,14);
- // neighbors
- NEIGH.forEach(nb=>{const prot=(nb.k==="fac"&&F.ind)||(nb.k==="sb"&&(F.sb||F.led))||(nb.k==="home"&&(F.home||F.led));const hit=sagAt(sagNow,nb.k)>0.12&&!prot;branch(nb.y,nb.n,hit);
-  const mi=Math.round(F.dist*DISTF[nb.k]*10)/10;cx.fillStyle="#9fb0c0";cx.font="10px system-ui";cx.fillText(`${mi} mi down the feeder`,330,nb.y-6);
-  // lights
-  for(let i=0;i<6;i++){const fl=prot?0:Math.min(1,flick*25);const on=1-fl*(0.5+0.5*Math.sin(t*40+i));cx.fillStyle=`rgba(243,199,95,${0.25+0.75*on})`;cx.beginPath();cx.arc(nb.x+i*22,nb.y-22,6,0,Math.PI*2);cx.fill();}
-  cx.fillStyle=prot?"#7fcf9a":hit?"#e57373":"#dbe4ec";cx.font="bold 12px system-ui";cx.fillText(nb.n,nb.x,nb.y+18);cx.font="10px system-ui";cx.fillStyle="#9fb0c0";
-  const st=prot?"protected":hit?"tripping":flick>0.02?"flicker":"normal";cx.fillText(st,nb.x,nb.y+32);
-  if(prot){cx.fillStyle="#1b8a4c";cx.fillRect(nb.x+150,nb.y+8,70,16);cx.fillStyle="#fff";cx.font="bold 9px system-ui";cx.fillText(nb.k==="fac"?"250 kW BESS":nb.k==="sb"?(F.sb?"hybrid BESS":"UPS/LED"):(F.home?"home BESS":"UPS/LED"),nb.x+154,nb.y+19);}});
- // voltage trace
- const gx=620,gy=60,gw=260,gh=90;cx.fillStyle="#071320";cx.fillRect(gx,gy,gw,gh);cx.strokeStyle="#2c4a6b";cx.strokeRect(gx,gy,gw,gh);
- cx.fillStyle="#9fb0c0";cx.font="10px system-ui";cx.fillText("Voltage at the neighbors (% of nominal)",gx,gy-4);
- [1,0.9,0.8,0.7].forEach(l=>{const y=gy+gh-(l-0.6)/0.4*gh;cx.strokeStyle=l===0.9?"#b7791f":"#1e3650";cx.beginPath();cx.moveTo(gx,y);cx.lineTo(gx+gw,y);cx.stroke();cx.fillStyle="#6f8296";cx.fillText((l*100)+"%",gx+gw+4,y+3);});
- cx.strokeStyle="#7fcf9a";cx.lineWidth=1.5;cx.beginPath();V.forEach((v,i)=>{const x=gx+i/300*gw,y=gy+gh-(Math.max(0.6,v)-0.6)/0.4*gh;i?cx.lineTo(x,y):cx.moveTo(x,y);});cx.stroke();
- cx.fillStyle="#dbe4ec";cx.font="bold 12px system-ui";cx.fillText(`Sag now ${(sagNow*100).toFixed(1)}%`,gx,gy+gh+16);
- // counters
- cx.fillStyle="rgba(13,34,56,.85)";cx.fillRect(0,522,900,38);const tiles=[["Visible flicker",cnt.led],["VFD trips",cnt.vfd],["POS reboots",cnt.pos],["Router reboots",cnt.router],["Compressor stalls",cnt.comp]];tiles.forEach(([k,v],i)=>{const x=20+i*176;cx.fillStyle=v?"#e57373":"#7fcf9a";cx.font="bold 20px system-ui";cx.fillText(String(v),x,550);cx.fillStyle="#c9d3dc";cx.font="12px system-ui";cx.fillText(k,x+(String(v).length*12)+8,550);});}
-let last=performance.now();function loop(now){const dt=Math.min(0.1,(now-last)/1000)*20;last=now;if(F.run)step(dt);paint();requestAnimationFrame(loop);}
+ /* ---- top band: substation, feeder, the neighbor ---- */
+ txt("Substation",20,28,"#dbe4ec","bold 13px system-ui");txt(`${F.ssc} MVA feeder`,20,42,"#9fb0c0","10px system-ui");if(F.stat)txt("+ STATCOM",20,100,"#9fd3ff","9px system-ui");
+ rr(20,50,60,40,4,"#132a44","#2c4a6b");cx.strokeStyle="#8fb3d9";cx.lineWidth=3;cx.beginPath();cx.moveTo(50,90);cx.lineTo(50,185);cx.lineTo(880,185);cx.stroke();
+ // GPU campus
+ const gx0=120,gy0=18;rr(gx0,gy0,300,152,8,"#1a2f4a","#e8734a");txt("The neighbor: a GPU training campus",gx0+12,gy0+18,"#ffb38a","bold 12px system-ui");
+ for(let r=0;r<2;r++)for(let c=0;c<8;c++){const x=gx0+14+c*22,y=gy0+28+r*30;rr(x,y,16,24,2,"#0b1a2b","#3a5a7f");for(let k=0;k<4;k++){const onp=(Math.sin(t*9+c*1.3+r*2+k)*0.5+0.5)*(load/100)+0.15;cx.fillStyle=`rgba(120,255,160,${Math.min(1,onp)})`;cx.fillRect(x+3,y+3+k*5,10,2);}}
+ txt(`load ${load.toFixed(0)} MW`,gx0+200,gy0+40,"#fff","bold 14px system-ui");txt(`swings ±${F.swing} MW per step${F.ramp?" (ramp-limited)":""}`,gx0+200,gy0+56,"#c9d3dc","10px system-ui");
+ // load sparkline
+ const lx=gx0+12,ly=gy0+92,lw=276,lh=56;cx.fillStyle="#071320";cx.fillRect(lx,ly,lw,lh);cx.strokeStyle="#e8734a";cx.lineWidth=1.5;cx.beginPath();loadHist.forEach((v,i)=>{const x=lx+i/240*lw,y=ly+lh-v/100*lh;i?cx.lineTo(x,y):cx.moveTo(x,y);});cx.stroke();txt("load, last few minutes",lx+4,ly+10,"#6f8296","9px system-ui");
+ // feeder tap to the campus
+ cx.strokeStyle="#e8734a";cx.lineWidth=2;cx.beginPath();cx.moveTo(gx0+150,gy0+152);cx.lineTo(gx0+150,185);cx.stroke();
+ /* ---- voltage panel with equipment bands ---- */
+ const vx=450,vy=18,vw=430,vh=152;rr(vx,vy,vw,vh,8,"#071320","#2c4a6b");txt("Voltage at the shared point, and where equipment lets go",vx+12,vy+16,"#dbe4ec","bold 12px system-ui");
+ const px=vx+30,py=vy+26,pw=vw-150,ph=vh-44;const yOf=v=>py+ph-(Math.max(0.6,Math.min(1,v))-0.6)/0.4*ph;
+ const bands=[[0.995,1,"rgba(243,199,95,.10)","lights flicker ≥0.5%"],[0.88,0.90,"rgba(255,160,80,.16)","registers, routers ~12%"],[0.80,0.90,"rgba(229,115,115,.12)","drives trip 10–20%"],[0.70,0.82,"rgba(192,57,43,.16)","compressors 18–30%"]];
+ bands.forEach(([a,b,c,l],i)=>{cx.fillStyle=c;cx.fillRect(px,yOf(b),pw,yOf(a)-yOf(b));txt(l,px+pw+6,yOf((a+b)/2)+3,"#c9d3dc","9px system-ui");});
+ [1,0.9,0.8,0.7].forEach(l=>{cx.strokeStyle="#1e3650";cx.beginPath();cx.moveTo(px,yOf(l));cx.lineTo(px+pw,yOf(l));cx.stroke();txt((l*100)+"%",px-2,yOf(l)+3,"#6f8296","9px system-ui","right");});
+ cx.strokeStyle="#7fcf9a";cx.lineWidth=1.8;cx.beginPath();V.forEach((v,i)=>{const x=px+i/300*pw,y=yOf(v);i?cx.lineTo(x,y):cx.moveTo(x,y);});cx.stroke();
+ cx.fillStyle=sagNow>0.1?"#e57373":"#7fcf9a";cx.beginPath();cx.arc(px+pw,yOf(1-sagNow),4,0,Math.PI*2);cx.fill();
+ txt(`sag now ${(sagNow*100).toFixed(1)}% at the shared point · homes see up to ${(sagAt(sagNow,"home")*100).toFixed(1)}%`,px,vy+vh-6,"#dbe4ec","bold 10px system-ui");
+ /* ---- the three neighbors ---- */
+ ang+=rdt*6;
+ NEIGH.forEach(nb=>{const x=nb.x,y=200,W=280,H=306;const P=prot(nb.k);const s=sagAt(sagNow,nb.k);const fl=P?0:Math.min(1,flick*25);
+  const dist=Math.round(F.dist*DISTF[nb.k]*10)/10;
+  // tap from feeder
+  cx.strokeStyle=(!P&&s>0.12)?"#c0392b":"#8fb3d9";cx.lineWidth=2;cx.beginPath();cx.moveTo(x+W/2,185);cx.lineTo(x+W/2,y);cx.stroke();txt(`${dist} mi from the substation`,x+W/2,y-6,"#9fb0c0","9px system-ui","center");
+  rr(x,y,W,H,8,"#10233b",(!P&&s>0.12)?"#c0392b":"#2c4a6b");
+  txt(nb.n,x+12,y+20,"#fff","bold 13px system-ui");txt(nb.sub,x+12,y+34,"#9fb0c0","10px system-ui");
+  
+  if(P){cx.font="bold 9px system-ui";tag(x+W-12-cx.measureText(protLabel(nb.k)).width-10,y+186,protLabel(nb.k),"#1b8a4c");}
+  const ix=x+14,iy=y+48;const lampOn=i=>P?1:1-fl*(0.5+0.5*Math.sin(t*40+i));
+  if(nb.k==="fac"){const down=t<CONS.fac.downUntil&&!P;
+   // building with sawtooth roof
+   cx.fillStyle="#1d3a5c";cx.beginPath();cx.moveTo(ix,iy+40);for(let i=0;i<4;i++){cx.lineTo(ix+i*40+20,iy+16);cx.lineTo(ix+i*40+40,iy+40);}cx.lineTo(ix+160,iy+120);cx.lineTo(ix,iy+120);cx.closePath();cx.fill();
+   for(let i=0;i<4;i++)lamp(ix+20+i*40,iy+52,5,lampOn(i),false);
+   // motor + VFD
+   fan(ix+40,iy+92,14,down?0:ang*2,down);txt("motor / VFD",ix+22,iy+118,"#9fb0c0","9px system-ui");if(down)tag(ix+58,iy+86,"TRIP","#c0392b");
+   // conveyor
+   cx.strokeStyle="#3a5a7f";cx.lineWidth=3;cx.beginPath();cx.moveTo(ix+90,iy+104);cx.lineTo(ix+156,iy+104);cx.stroke();for(let i=0;i<3;i++){const off=down?i*22:((t*18+i*22)%66);cx.fillStyle=down?"#55657a":"#f3c75f";cx.fillRect(ix+90+off,iy+96,10,8);}
+   // PLC panel
+   rr(ix+180,iy+30,70,90,4,"#132a44","#3a5a7f");txt("PLC",ix+205,iy+44,"#9fb0c0","9px system-ui");rr(ix+190,iy+50,50,26,2,down?"#5a1f1f":"#0f3d2a");txt(down?"FAULT":"RUN",ix+215,iy+67,down?"#ff9a9a":"#7fcf9a","bold 10px system-ui","center");
+   for(let i=0;i<3;i++){cx.fillStyle=i===0?(down?"#e57373":"#7fcf9a"):"#3a5a7f";cx.beginPath();cx.arc(ix+196+i*14,iy+96,3,0,Math.PI*2);cx.fill();}
+   // status + consequences
+   txt(down?`LINE DOWN · restart in ${mmss(CONS.fac.downUntil-t)}`:P?"Running":s>0.005&&fl>0.05?"Lights flicker":"Running",ix,y+190,down?"#ff9a9a":P?"#7fcf9a":"#dbe4ec","bold 11px system-ui");
+   gauge(x+12,y+204,W-24,s,P,[[0.005,"flicker"],[0.10,"drives"],[0.15,"PLC"]]);
+   txt(`Drive trips ${cnt.vfd} · PLC faults ${cnt.plc} · line stops ${CONS.fac.stops}`,ix,y+248,"#c9d3dc","10px system-ui");
+   txt(`Line down so far: ${mmss(CONS.fac.downTotal)}${F.costHr?` · ${money(CONS.fac.downTotal/3600*F.costHr)} lost`:""}`,ix,y+264,"#f3c75f","bold 11px system-ui");
+   txt(P?"Sag is on the wire; the plant never sees it":"Every stop: scrap, restart, missed shipments",ix,y+282,"#9fb0c0","9px system-ui");}
+  if(nb.k==="sb"){const posDown=t<CONS.sb.posUntil&&!P,coolDown=t<CONS.sb.coolUntil&&!P;
+   rr(ix,iy+20,150,100,3,"#1d3a5c");cx.fillStyle="#b7791f";cx.fillRect(ix,iy+20,150,10);for(let i=0;i<6;i++){cx.fillStyle=i%2?"#f3c75f":"#b7791f";cx.fillRect(ix+i*25,iy+30,25,6);}
+   // sign
+   rr(ix+40,iy+42,70,18,3,"#0b1a2b");for(let i=0;i<4;i++)lamp(ix+52+i*16,iy+51,4,lampOn(i+3),true);txt("OPEN",ix+75,iy+56,`rgba(255,120,120,${0.3+0.7*lampOn(1)})`,"bold 9px system-ui","center");
+   // door + window lamps
+   rr(ix+60,iy+78,30,42,2,"#0b1a2b");lamp(ix+20,iy+90,5,lampOn(5),true);lamp(ix+130,iy+90,5,lampOn(6),true);
+   // POS
+   rr(ix+170,iy+26,70,48,3,"#132a44","#3a5a7f");rr(ix+176,iy+32,58,30,2,posDown?"#2a2a3a":"#0f3d2a");txt(posDown?"rebooting…":"SALE OK",ix+205,iy+50,posDown?"#ffb38a":"#7fcf9a","bold 9px system-ui","center");txt("register / card reader",ix+170,iy+86,"#9fb0c0","9px system-ui");
+   // cooler
+   rr(ix+170,iy+92,70,30,3,"#132a44","#3a5a7f");fan(ix+190,iy+107,9,coolDown?0:ang*2,coolDown);txt("walk-in cooler",ix+204,iy+111,"#9fb0c0","9px system-ui");if(coolDown)tag(ix+206,iy+100,"STALLED","#c0392b");
+   txt(posDown||coolDown?(posDown?"Checkout down":"Cooler restarting under load"):P?"Open":fl>0.05?"Sign and lights flicker":"Open",ix,y+190,(posDown||coolDown)?"#ff9a9a":P?"#7fcf9a":"#dbe4ec","bold 11px system-ui");
+   gauge(x+12,y+204,W-24,s,P,[[0.005,"flicker"],[0.12,"registers"],[0.18,"coolers"]]);
+   txt(`Register reboots ${cnt.pos} · cooler stalls ${cnt.cool}`,ix,y+248,"#c9d3dc","10px system-ui");
+   txt(`Checkout and cooling lost: ${mmss(CONS.sb.lostTotal)}`,ix,y+264,"#f3c75f","bold 11px system-ui");
+   txt(P?"Customers never notice":"Abandoned sales, spoiled stock, service calls",ix,y+282,"#9fb0c0","9px system-ui");}
+  if(nb.k==="home"){const rDown=t<CONS.home.routerUntil&&!P,hDown=t<CONS.home.hvacUntil&&!P;
+   // house
+   cx.fillStyle="#1d3a5c";cx.beginPath();cx.moveTo(ix+10,iy+60);cx.lineTo(ix+70,iy+14);cx.lineTo(ix+130,iy+60);cx.closePath();cx.fill();cx.fillRect(ix+20,iy+60,100,60);
+   for(let i=0;i<3;i++){rr(ix+30+i*32,iy+72,20,18,2,"#0b1a2b");lamp(ix+40+i*32,iy+81,6,lampOn(i),true);}
+   // AC condenser
+   rr(ix+140,iy+80,42,40,3,"#132a44","#3a5a7f");fan(ix+161,iy+100,13,hDown?0:ang*1.5,hDown);txt("A/C",ix+161,iy+78,"#9fb0c0","9px system-ui","center");if(hDown)tag(ix+150,iy+70,"STALLED","#c0392b");
+   // router + TV
+   rr(ix+196,iy+30,50,16,3,"#132a44","#3a5a7f");cx.fillStyle=rDown?((Math.floor(t*6)%2)?"#ffb38a":"#333"):"#7fcf9a";cx.beginPath();cx.arc(ix+206,iy+38,3,0,Math.PI*2);cx.fill();txt(rDown?"rebooting":"wi-fi",ix+214,iy+41,rDown?"#ffb38a":"#9fb0c0","9px system-ui");
+   rr(ix+196,iy+60,50,32,2,"#132a44","#3a5a7f");rr(ix+200,iy+64,42,22,1,rDown?"#1a1a2a":"#15405f");txt("TV",ix+221,iy+79,rDown?"#555":"#9fd3ff","bold 9px system-ui","center");
+   txt(rDown||hDown?(hDown?"A/C stalled, restarting under load":"Internet down, devices rebooting"):P?"Normal evening":fl>0.05?"Lights flicker":"Normal evening",ix,y+190,(rDown||hDown)?"#ff9a9a":P?"#7fcf9a":"#dbe4ec","bold 11px system-ui");
+   gauge(x+12,y+204,W-24,s,P,[[0.005,"flicker"],[0.12,"routers"],[0.18,"A/C"]]);
+   txt(`Flicker events ${cnt.led} · router reboots ${cnt.router} · A/C stalls ${cnt.hvac}`,ix,y+248,"#c9d3dc","10px system-ui");
+   txt(`Outage-like time: ${mmss(CONS.home.outTotal)}`,ix,y+264,"#f3c75f","bold 11px system-ui");
+   txt(P?"The neighbor's swings stay on the wire":"Complaints to the utility; nothing they can fix soon",ix,y+282,"#9fb0c0","9px system-ui");}
+ });
+ /* ---- bottom strip: the fix state ---- */
+ cx.fillStyle=F.c4?"rgba(27,138,76,.25)":"rgba(192,57,43,.18)";cx.fillRect(0,512,900,48);
+ const fixName=F.brand==="c4"?"C4 one-system battery at the main":"Battery at the customer's main";
+ if(F.c4){txt(`THE FIX IS ON · ${fixName}`,14,530,"#b9f0cf","bold 12px system-ui");txt("Smoothing at the point of interconnection, VARs to hold the voltage, ride-through for the bus. The same sag is still on the wire; nobody inside sees it.",14,548,"#b9f0cf","11px system-ui");}else{txt("THE FIX IS OFF · every site shown is exposed to the neighbor's swings",14,530,"#ffc9c4","bold 12px system-ui");txt("Source-side fixes (ERCOT swing limit, utility STATCOM) are proposals and multi-year programmes on someone else's budget.",14,548,"#ffc9c4","11px system-ui");}
+ if(STORY.on)storyOverlay();}
+function gauge(x,y,w,s,P,marks){cx.fillStyle="#071320";cx.fillRect(x,y,w,10);const pct=Math.min(1,s/0.35);cx.fillStyle=P?"#1b8a4c":s>0.18?"#c0392b":s>0.10?"#e57373":s>0.005?"#f3c75f":"#7fcf9a";cx.fillRect(x,y,w*pct,10);
+ marks.forEach(([v,l])=>{const mx=x+w*Math.min(1,v/0.35);cx.strokeStyle="#9fb0c0";cx.beginPath();cx.moveTo(mx,y-2);cx.lineTo(mx,y+12);cx.stroke();txt(l,mx+2,y+22,"#6f8296","8px system-ui");});
+ txt(P?`on the wire ${(s*100).toFixed(1)}% · inside 0.0%`:`sag here ${(s*100).toFixed(1)}%`,x+w,y-3,P?"#7fcf9a":"#c9d3dc","9px system-ui","right");}
+let last=performance.now();function loop(now){const dt=Math.min(0.1,(now-last)/1000)*12;last=now;if(F.run)step(dt);paint();if(STORY.on)storyTick(now);requestAnimationFrame(loop);}
 ["swing","ssc","dist"].forEach(k=>{$("#i_"+k).addEventListener("input",e=>{F[k]=+e.target.value;$("#v_"+k).textContent=F[k];});});
 ["ramp","stat","ind","sb","home","led"].forEach(k=>$("#m_"+k).addEventListener("change",e=>F[k]=e.target.checked));
+$("#m_c4").addEventListener("change",e=>{F.c4=e.target.checked;syncFix();});
+function syncFix(){$("#m_c4").checked=F.c4;$("#fixBtn").setAttribute("aria-pressed",F.c4);$("#fixBtn").textContent=F.c4?"The fix is ON — turn it off":"Turn the fix ON";}
+$("#fixBtn").addEventListener("click",()=>{F.c4=!F.c4;syncFix();});
+$("#brandSel").addEventListener("change",e=>F.brand=e.target.value);
+$("#costHr").addEventListener("input",e=>F.costHr=Math.max(0,+e.target.value||0));
 $("#runBtn").addEventListener("click",e=>{F.run=!F.run;e.target.setAttribute("aria-pressed",F.run);e.target.textContent=F.run?"Running":"Paused";});
+$("#detailsBtn").addEventListener("click",e=>{const d=$("#feederDetails");const open=d.style.display!=="none";d.style.display=open?"none":"block";e.target.textContent=open?"Show the sliders and other mitigations":"Hide the sliders and other mitigations";});
+function resetCounts(){for(const k in cnt)cnt[k]=0;CONS.fac.downUntil=0;CONS.fac.downTotal=0;CONS.fac.stops=0;CONS.sb.posUntil=0;CONS.sb.coolUntil=0;CONS.sb.lostTotal=0;CONS.home.routerUntil=0;CONS.home.hvacUntil=0;CONS.home.outTotal=0;evts=[];$("#log").innerHTML="";}
+$("#resetBtn").addEventListener("click",resetCounts);
 function selectDC(d,go){sel=d;const r=R.REG[d.reg],gw=r.newL*d.f/DC.filter(x=>x.reg===d.reg).reduce((a,x)=>a+x.f,0);
  F.ssc=d.ssc;F.swing=d.sw;$("#i_ssc").value=d.ssc;$("#v_ssc").textContent=d.ssc;$("#i_swing").value=d.sw;$("#v_swing").textContent=d.sw;
  $("#feederWhere").textContent=`Feeder near ${d.n}`;
  $("#dcInfo").innerHTML=`<b>${d.n}</b> · about ${n(gw,1)} GW of new load in this scenario · ${A.rname[d.reg]} is ${r.sig?"<span style=\"color:#c0392b\">over</span>":r.near?"<span style=\"color:#b7791f\">near</span>":"<span style=\"color:#1b8a4c\">within</span>"} its transmission headroom.<br>${d.x}. Feeder set to ${d.ssc} MVA short-circuit strength with ${d.sw} MW load steps, typical for this area; adjust the sliders to test other feeders.`;
- for(const k in cnt)cnt[k]=0;evts=[];$("#log").innerHTML="";draw();
+ resetCounts();draw();
  if(go){$("#feederSec").scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("#stepBtn").click(),700);}}
-$("#stepBtn").addEventListener("click",()=>{const dir=load>50?-1:1;target=Math.max(10,Math.min(90,load+dir*F.swing));lastStep=t;nextStep=t+3+Math.random()*5;manual=true;if(!F.run){step(0.05);step(0.05);step(0.05);paint();}const b=$("#stepBtn");b.textContent=`Fired: ${dir>0?"+":"-"}${F.swing} MW step`;clearTimeout(b._t);b._t=setTimeout(()=>b.textContent="Fire a load step now",1500);});
+function fireStep(){const dir=load>50?-1:1;target=Math.max(10,Math.min(90,load+dir*F.swing));lastStep=t;nextStep=t+3+Math.random()*5;manual=true;if(!F.run){step(0.05);step(0.05);step(0.05);paint();}return dir;}
+$("#stepBtn").addEventListener("click",()=>{const dir=fireStep();const b=$("#stepBtn");b.textContent=`Fired: ${dir>0?"+":"-"}${F.swing} MW step`;clearTimeout(b._t);b._t=setTimeout(()=>b.textContent="Fire a load step now",1500);});
+/* ---------- the story (four beats) ---------- */
+const STORY={on:false,i:0,until:0,auto:true};
+const BEATS=[
+ {focus:[120,18,300,152],dur:11,fix:false,cap:"<b>1 · The neighbor.</b> A GPU training campus shares your feeder. Its load steps tens of megawatts in under a second, thousands of times a day, as the cluster synchronises. This is not theory: on 10 July 2024 about 1,500 MW of data-center load in Northern Virginia dropped off in one event, and about 3,800 MW on 22 July 2025, the largest PJM has seen. The swing goes both ways."},
+ {focus:[450,18,430,152],dur:10,fix:false,cap:"<b>2 · The physics, in one line.</b> Load step ÷ feeder stiffness = the voltage sag everyone on the bus shares. The shaded bands are where equipment lets go: lights flicker at half a percent; registers and routers reset near 12 %; drives trip between 10 and 20 %; compressors and contactors drop out at 18–30 % (ITIC, SEMI F47, NEMA MG1)."},
+ {focus:[600,190,280,330],dur:10,fix:false,cap:"<b>3 · Homes, farthest out, see the deepest sag.</b> Lights flicker. The Wi-Fi router reboots and the TV resets. The air-conditioning compressor stalls and restarts under load, over and over. The complaint goes to the utility, which has nothing it can fix this year."},
+ {focus:[310,190,280,330],dur:10,fix:false,cap:"<b>4 · Small businesses.</b> The sign and the lights flicker. Registers and card readers reboot mid-sale. The walk-in cooler compressor stalls and short-cycles, and stock spoils quietly. Each event is small; the month of them is not."},
+ {focus:[20,190,280,330],dur:11,fix:false,cap:"<b>5 · The factory, nearest the substation, still gets hit.</b> Drives trip on undervoltage after a few cycles at 10–15 %. The PLC's 24 V supply rides through 20 ms, then faults. The line stops and takes 15–45 minutes to restart: scrap, missed shipments, a crew standing still."},
+ {focus:[0,190,900,370],dur:12,fix:true,cap:"<b>6 · The fix is at your main, not at the neighbor's.</b> One battery system at the point of interconnection: it smooths the fast part of every step, injects VARs to hold the voltage, and rides the bus through the rest. The same sag is still on the wire. Nobody inside notices. And it is the same battery that shaves the 4CP bill."},
+ {focus:null,dur:10,fix:true,cap:"<b>7 · Why not wait for someone else?</b> ERCOT's swing limit and the utility's STATCOM would help at the source, but they are proposals and multi-year programmes on other people's budgets. The battery is yours, it is in service before the campus energises, and the monthly report shows every sag it caught."}];
+function storyGo(i){STORY.on=true;STORY.i=Math.max(0,Math.min(BEATS.length-1,i));const b=BEATS[STORY.i];F.c4=b.fix;syncFix();if(!F.run){F.run=true;$("#runBtn").setAttribute("aria-pressed",true);$("#runBtn").textContent="Running";}
+ $("#storyCap").innerHTML=b.cap;$("#storyBar").style.display="flex";$("#storyIdx").textContent=`${STORY.i+1} / ${BEATS.length}`;STORY.until=performance.now()+b.dur*1000;fireStep();if(STORY.i>=2&&STORY.i<=5)setTimeout(fireStep,2500);}
+function storyTick(now){if(STORY.auto&&now>STORY.until){if(STORY.i<BEATS.length-1)storyGo(STORY.i+1);else storyEnd();}}
+function storyEnd(){STORY.on=false;$("#storyBar").style.display="none";}
+function storyOverlay(){const b=BEATS[STORY.i];if(!b.focus)return;const [fx,fy,fw,fh]=b.focus;cx.save();cx.fillStyle="rgba(5,12,22,.62)";cx.beginPath();cx.rect(0,0,900,560);cx.rect(fx-6,fy-6,fw+12,fh+12);cx.fill("evenodd");cx.restore();cx.strokeStyle="#f3c75f";cx.lineWidth=2;cx.strokeRect(fx-6,fy-6,fw+12,fh+12);}
+$("#storyBtn").addEventListener("click",()=>{resetCounts();STORY.auto=true;storyGo(0);});
+$("#storyNext").addEventListener("click",()=>{if(STORY.i<BEATS.length-1)storyGo(STORY.i+1);else storyEnd();});
+$("#storyPrev").addEventListener("click",()=>storyGo(STORY.i-1));
+$("#storyPause").addEventListener("click",e=>{STORY.auto=!STORY.auto;e.target.textContent=STORY.auto?"Pause":"Resume";if(STORY.auto)STORY.until=performance.now()+BEATS[STORY.i].dur*1000;});
+$("#storyExit").addEventListener("click",storyEnd);
 /* ---------- presentation mode ---------- */
 const SLIDES=[
  {do:()=>{S.kv=false;setScen("base");},cap:"<b>Today's grid.</b> ERCOT's 345 kV backbone, the four load zones, and the public data-center clusters sized by the load they have asked for. West Texas is gas-rich and wire-poor; DFW is the strongest network; Houston imports across one interface."},
@@ -243,12 +364,12 @@ const SLIDES=[
  {do:()=>{setScen("base");},cap:"<b>The base case.</b> 36 GW energized. West, South/Central and North are over headroom; Houston is within it only because the buildout passes it by, not because it is calm."},
  {side:"feeder",cap:"<b>Down on the feeder.</b> A data center's training load steps by tens of megawatts in seconds. Through the feeder impedance that becomes a voltage sag for everyone sharing the circuit: lights flicker, registers reboot, drives trip, compressors stall."},
  {side:"feeder",do:()=>{setMit({ramp:true});},cap:"<b>ERCOT's swing limit.</b> Turning the step into a ramp (10 MW per 5 seconds) shrinks the sag. It helps, but it does not remove it, and it only applies to large loads that register under the new rules."},
- {side:"feeder",do:()=>{setMit({ramp:true,ind:true,sb:true,home:true});},cap:"<b>Batteries behind the meter.</b> A 250 kW high-rate unit at the factory, a hybrid-inverter battery at the shops, home batteries in the neighborhood. Each branch rides through on its own storage; the sag is still on the wire, but nobody notices."},
+ {side:"feeder",do:()=>{setMit({c4:true});},cap:"<b>The fix at the customer's main.</b> One battery system at the point of interconnection smooths the fast part of every step, injects VARs to hold the voltage and rides the bus through the rest. The sag is still on the wire; nobody inside notices. It is the same battery that shaves the 4CP bill."},
  {do:()=>{setMit({});S.kv=true;setScen("base");},cap:"<b>The 765 kV plan.</b> With the Permian import paths, the loops and Euclid-Hillje in service, regional headroom rises and most interfaces clear. The lines cost about $33 billion and arrive from 2031; until then the feeder problem is solved by the customer, not the grid."}
 ];
 let pi=0;const pr=$("#present");
 function setScen(k){Object.assign(S,PRESET[k]);S.scen=k;document.querySelectorAll("#scen button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.s===k));$("#kvBtn").setAttribute("aria-pressed",S.kv);draw();}
-function setMit(m){["ramp","stat","ind","sb","home","led"].forEach(k=>{F[k]=!!m[k];$("#m_"+k).checked=F[k];});}
+function setMit(m){["ramp","stat","ind","sb","home","led","c4"].forEach(k=>{F[k]=!!m[k];$("#m_"+k).checked=F[k];});syncFix();}
 function showSlide(){const s=SLIDES[pi];if(s.do)s.do();$("#pCap").innerHTML=s.cap;$("#pIdx").textContent=`${pi+1} / ${SLIDES.length}`;
  const mapEl=$("#map").parentNode,feed=$("#feeder");
  if(s.side==="feeder"){$("#pMap").appendChild(feed);$("#pSide").appendChild(mapEl);}else{$("#pMap").appendChild(mapEl);$("#pSide").appendChild(feed);}}
@@ -258,7 +379,7 @@ function closePresent(){pr.classList.remove("on");HOME.map.prepend($("#map").par
 $("#presentBtn").addEventListener("click",openPresent);$("#pExit").addEventListener("click",closePresent);
 $("#pNext").addEventListener("click",()=>{pi=Math.min(SLIDES.length-1,pi+1);showSlide();});$("#pPrev").addEventListener("click",()=>{pi=Math.max(0,pi-1);showSlide();});
 document.addEventListener("keydown",e=>{if(!pr.classList.contains("on"))return;if(e.key==="ArrowRight"||e.key===" "){pi=Math.min(SLIDES.length-1,pi+1);showSlide();}if(e.key==="ArrowLeft"){pi=Math.max(0,pi-1);showSlide();}if(e.key==="Escape")closePresent();});
-$("#src").innerHTML=[["ERCOT Data Center State and Community Impact Report, Dec 10, 2026 (requested demand by region, on-site generation, ride-through)","https://www.ercot.com/files/docs/2026/12/10/ERCOT-Data-Center-State-and-Community-Impact-Report-2026-.pdf"],["ERCOT 2025 Report on Existing and Potential Electric System Constraints and Needs (interfaces, 765 kV projects, Euclid-Hillje)","https://www.ercot.com/files/docs/2025/12/23/2025-Report-on-Existing-and-Potential-Electric-System-Constraints-and-Needs.pdf"],["ERCOT Batch Zero verification, Dec 17, 2026","https://www.ercot.com/files/docs/2026/12/17/ERCOT_Batch_Zero_Verification_PUC_OM_2026-12-17.pdf"],["Sierra Club: Texas' $33 billion transmission plan (765 kV corridors)","https://www.sierraclub.org/texas/blog/2026/06/texas-transmission-series-part-2-texas-33-billion-transmission-plan"],["Companion tab: ERCOT-wide impact model (rates, reliability, BTM battery case)","#model"]].map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join("")+`<p class="small">Feeder physics: sag ≈ load step ÷ short-circuit MVA at the point of common coupling, scaled by feeder distance; equipment tolerance from the ITIC/CBEMA curve and IEEE 1453 flicker practice. Representative values, not site measurements. City positions are geographic; 345 kV lines are schematic; 765 kV corridors connect ERCOT's published endpoints and are not routed alignments.</p>`;
+$("#src").innerHTML=[["ERCOT Data Center State and Community Impact Report, Dec 10, 2026 (requested demand by region, on-site generation, ride-through)","https://www.ercot.com/files/docs/2026/12/10/ERCOT-Data-Center-State-and-Community-Impact-Report-2026-.pdf"],["ERCOT 2025 Report on Existing and Potential Electric System Constraints and Needs (interfaces, 765 kV projects, Euclid-Hillje)","https://www.ercot.com/files/docs/2025/12/23/2025-Report-on-Existing-and-Potential-Electric-System-Constraints-and-Needs.pdf"],["ERCOT Batch Zero verification, Dec 17, 2026","https://www.ercot.com/files/docs/2026/12/17/ERCOT_Batch_Zero_Verification_PUC_OM_2026-12-17.pdf"],["Sierra Club: Texas' $33 billion transmission plan (765 kV corridors)","https://www.sierraclub.org/texas/blog/2026/06/texas-transmission-series-part-2-texas-33-billion-transmission-plan"],["Companion tab: ERCOT-wide impact model (rates, reliability, BTM battery case)","#model"]].map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join("")+`<p class="small">Feeder story anchors: NERC Incident Review, 10 July 2024 (about 1,500 MW of data-center load dropped in Northern Virginia) and the 22 July 2025 PJM event (about 3,800 MW). Equipment tolerance bands: ITIC/CBEMA, SEMI F47, NEMA MG1 and IEEE 1159/1453 for flicker. Feeder physics: sag ≈ load step ÷ short-circuit MVA at the point of common coupling, scaled by feeder distance; equipment tolerance from the ITIC/CBEMA curve and IEEE 1453 flicker practice. Representative values, not site measurements. City positions are geographic; 345 kV lines are schematic; 765 kV corridors connect ERCOT's published endpoints and are not routed alignments.</p>`;
 draw();selectDC(DC[0],false);loadErcot();setInterval(loadErcot,15*60*1000);requestAnimationFrame(loop);
 if(location.search.includes("embed")){document.body.classList.add("embed");document.addEventListener("click",e=>{const a=e.target.closest('a[href="#model"]');if(a){e.preventDefault();parent.postMessage({tab:"model"},"*");}});addEventListener("message",e=>{const k=e.data&&e.data.scen;if(k&&PRESET[k]&&e.data.from!=="map")setScen(k);});}
 })();
