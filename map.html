@@ -89,7 +89,7 @@ body.embed header .logo,body.embed header h1{display:none}body.embed header .bra
 <ul class="small" style="margin:0 0 10px 18px;padding:0;line-height:1.5">
 <li><b>How deep the sag is:</b> the size of the load jump divided by how strong the feeder is. A weak feeder or a bigger jump means a deeper sag, and it gets worse the farther you are from the substation.</li>
 <li><b>When things drop out</b> (from the ITIC, SEMI F47 and NEMA MG1 equipment curves): lights flicker at 0.5%, registers and routers reset near 12%, motor drives trip at 10–20%, compressors stall at 18–30%.</li>
-<li><b>The fix:</b> a C4 one-system battery at the customer's main. A fast switch opens in a few milliseconds when the wire sags, the battery carries the building, and it reconnects when the wire recovers. It protects only the site it is installed at.</li>
+<li><b>The fix:</b> a C4 one-system battery at the customer's main. A fast switch opens in a few milliseconds when the wire sags past the transfer setting (about 8% here), the battery carries the building, and it reconnects when the wire recovers. Shallower sags do not trigger a transfer, so a nuisance flicker in the lights remains. It protects only the site it is installed at.</li>
 <li><b>The numbers</b> (restart times, counts, dollars) are typical values to show the pattern, not a measurement of any real site.</li>
 </ul>
 <p class="small"><b>What this is, and is not.</b> The simulation models <b>flicker</b>: repeated voltage sags from load steps, with the sine wave intact but shorter (IEEE 1159 "voltage fluctuation and flicker"; IEEE 1453 Pst/Plt indices; the proposed ERCOT swing limit targets exactly this). It does not model <b>harmonics</b>, the waveform distortion drawn by rectifiers, drives and switch-mode supplies, which heats transformers and motors and is limited at the point of common coupling by IEEE 519 (TDD/THD). A GPU hall produces both: the load steps are the flicker source, the UPS rectifier and drives are the harmonic source, and they are controlled separately, flicker by load ramp limits and power capping at the servers and UPS, harmonics by low-distortion rectifiers and drive front ends. "Dirty power" is the everyday term for the whole family.</p>
@@ -192,7 +192,7 @@ let loadHist=[];
 // consequence clocks (simulated seconds)
 const CONS={fac:{downUntil:0,downDur:1,downTotal:0,stops:0,wasDown:false},sb:{posUntil:0,coolUntil:0,lostTotal:0},home:{routerUntil:0,hvacUntil:0,outTotal:0}};
 const NEIGH=[{k:"fac",n:"Factory",sub:"drives, PLCs, high-bay LEDs",x:20},{k:"sb",n:"Small businesses",sub:"registers, LED signs, coolers",x:310},{k:"home",n:"Homes",sub:"lights, routers, air conditioning",x:600}];
-const DISTF={fac:0.5,sb:1.0,home:1.75};
+const DISTF={fac:0.5,sb:1.0,home:1.75};const XFER=0.08; // relay MID transfers above this sag; shallower sags still reach the lights
 function sag(){const dL=Math.abs(load-prevLoad);let dv=dL/F.ssc;dv*=1+F.dist*0.12;if(F.stat)dv*=0.4;return Math.min(0.6,dv);}
 function sagAt(dv,k){return Math.min(0.6,dv*(1+F.dist*DISTF[k]*0.12)/(1+F.dist*0.12));}
 function prot(k){if(F.c4)return true;return k==="fac"?F.ind:k==="sb"?(F.sb||F.led):(F.home||F.led);}
@@ -214,10 +214,11 @@ const hits=(arr,v)=>arr.filter(th=>v>=th*(0.9+Math.random()*0.2)).length;
 function assess(dv){const L=[];const ledThr=F.led?0.03:0.005,strobe=F.led?0.08:0.02;
  const fac=sagAt(dv,"fac"),sb=sagAt(dv,"sb"),home=sagAt(dv,"home");let led=false;
  const facP=prot("fac"),sbP=prot("sb"),hmP=prot("home");
- if(sb>=strobe&&!sbP){L.push(["sb",sb,"LED signage strobing; dimmable LEDs flicker"]);led=true;}else if(sb>=ledThr&&!sbP){L.push(["sb",sb,"Visible LED flicker in shops"]);led=true;}
- if(fac>=ledThr&&!facP){L.push(["fac",fac,fac>=strobe?"High-bay LED lighting flickers on the plant floor; inspection cameras lose frames":"Visible flicker in the plant's LED high-bays"]);led=true;}
- if(home>=ledThr&&!hmP){L.push(["home",home,"Visible LED flicker in homes"]);led=true;}
- if(!led&&home>=strobe&&facP&&sbP&&hmP)L.push(["home",home,"Protected sites ride through; any neighbor without a battery still sees this flicker"]);
+ const shallow=k=>sagAt(dv,k)<XFER;
+ if(sb>=strobe&&!sbP){L.push(["sb",sb,"LED signage strobing; dimmable LEDs flicker"]);led=true;}else if(sb>=ledThr&&!sbP){L.push(["sb",sb,"Visible LED flicker in shops"]);led=true;}else if(sb>=ledThr&&sbP&&shallow("sb")){L.push(["sb",sb,"Lights flicker in shops: sag too shallow to transfer, still a nuisance"]);led=true;}
+ if(fac>=ledThr&&!facP){L.push(["fac",fac,fac>=strobe?"High-bay LED lighting flickers on the plant floor; inspection cameras lose frames":"Visible flicker in the plant's LED high-bays"]);led=true;}else if(fac>=ledThr&&facP&&shallow("fac")){L.push(["fac",fac,"High-bays flicker: below the transfer threshold, drives unaffected"]);led=true;}
+ if(home>=ledThr&&!hmP){L.push(["home",home,"Visible LED flicker in homes"]);led=true;}else if(home>=ledThr&&hmP&&shallow("home")){L.push(["home",home,"Lights flicker in homes: sag too shallow to transfer, still a nuisance"]);led=true;}
+ if(home>=XFER&&facP&&sbP&&hmP)L.push(["home",home,"Deep sag: protected sites transfer to battery in milliseconds; any neighbor without one takes the full hit"]);
  if(fac>=0.09){if(!facP){const k=t<CONS.fac.downUntil?0:hits(DEV.vfd,fac);if(k){cnt.vfd+=k;const mins=4+Math.round(8*k/DEV.vfd.length);CONS.fac.downUntil=Math.max(CONS.fac.downUntil,t+mins*60);CONS.fac.downDur=mins*60;CONS.fac.stops++;if(fac>=0.15){cnt.plc++;}L.push(["fac",fac,`${k} of ${DEV.vfd.length} drives trip on undervoltage${fac>=0.15?"; PLC browns out":""} — line down, ${mins} min to restart`]);}}else L.push(["fac",fac,"Factory rides through on "+protLabel("fac")]);}
  if(sb>=0.11){if(!sbP){const k=t<CONS.sb.posUntil?0:hits(DEV.pos,sb);if(k){cnt.pos+=k;CONS.sb.posUntil=Math.max(CONS.sb.posUntil,t+90);L.push(["sb",sb,`${k} of ${DEV.pos.length} registers and card readers reboot mid-sale`]);}}else L.push(["sb",sb,"Shops ride through on "+protLabel("sb")]);}
  if(home>=0.11){if(!hmP){const k=t<CONS.home.routerUntil?0:hits(DEV.router,home);if(k){cnt.router+=k;CONS.home.routerUntil=Math.max(CONS.home.routerUntil,t+75);L.push(["home",home,`${k} of ${DEV.router.length} home routers and smart hubs reboot`]);}}else L.push(["home",home,"Homes ride through on "+protLabel("home")]);}
@@ -260,7 +261,7 @@ function paint(){const w=cv.width,h=cv.height;const now=performance.now();const 
  txt(`sag now ${(sagNow*100).toFixed(1)}% at the shared point · homes see up to ${(sagAt(sagNow,"home")*100).toFixed(1)}%`,px,vy+vh-6,"#dbe4ec","bold 10px system-ui");
  /* ---- the three neighbors ---- */
  ang+=rdt*6;
- NEIGH.forEach(nb=>{const x=nb.x,y=200,W=280,H=306;const P=prot(nb.k);const s=sagAt(sagNow,nb.k);const fl=P?0:Math.min(1,flick*25);
+ NEIGH.forEach(nb=>{const x=nb.x,y=200,W=280,H=306;const P=prot(nb.k);const s=sagAt(sagNow,nb.k);const fl=(P&&flick>=XFER)?0:Math.min(1,flick*25)*(P?0.7:1);
   const dist=Math.round(F.dist*DISTF[nb.k]*10)/10;
   // tap from feeder
   cx.strokeStyle=(!P&&s>0.12)?"#c0392b":"#8fb3d9";cx.lineWidth=2;cx.beginPath();cx.moveTo(x+W/2,185);cx.lineTo(x+W/2,y);cx.stroke();txt(`${dist} mi from the substation`,x+W/2,y-6,"#9fb0c0","9px system-ui","center");
@@ -268,7 +269,7 @@ function paint(){const w=cv.width,h=cv.height;const now=performance.now();const 
   txt(nb.n,x+12,y+20,"#fff","bold 13px system-ui");txt(nb.sub,x+12,y+34,"#9fb0c0","10px system-ui");
   
   if(P){cx.font="bold 9px system-ui";tag(x+W-12-cx.measureText(protLabel(nb.k)).width-10,y+186,protLabel(nb.k),"#1b8a4c");}
-  const ix=x+14,iy=y+48;const lampOn=i=>P?1:1-fl*(0.5+0.5*Math.sin(t*40+i));
+  const ix=x+14,iy=y+48;const lampOn=i=>1-fl*(0.5+0.5*Math.sin(t*40+i));
   if(nb.k==="fac"){const down=t<CONS.fac.downUntil&&!P;const restarting=down&&(CONS.fac.downUntil-t)<CONS.fac.downDur*0.3;
    // building with sawtooth roof
    cx.fillStyle="#1d3a5c";cx.beginPath();cx.moveTo(ix,iy+40);for(let i=0;i<4;i++){cx.lineTo(ix+i*40+20,iy+16);cx.lineTo(ix+i*40+40,iy+40);}cx.lineTo(ix+160,iy+120);cx.lineTo(ix,iy+120);cx.closePath();cx.fill();
@@ -281,11 +282,11 @@ function paint(){const w=cv.width,h=cv.height;const now=performance.now();const 
    rr(ix+180,iy+30,70,90,4,"#132a44","#3a5a7f");txt("PLC",ix+205,iy+44,"#9fb0c0","9px system-ui");rr(ix+190,iy+50,50,26,2,restarting?"#4a3a12":down?"#5a1f1f":"#0f3d2a");txt(restarting?"INIT":down?"FAULT":"RUN",ix+215,iy+67,restarting?"#f3c75f":down?"#ff9a9a":"#7fcf9a","bold 10px system-ui","center");
    for(let i=0;i<3;i++){cx.fillStyle=i===0?(down?"#e57373":"#7fcf9a"):"#3a5a7f";cx.beginPath();cx.arc(ix+196+i*14,iy+96,3,0,Math.PI*2);cx.fill();}
    // status + consequences
-   txt(restarting?`RESTARTING · back up in ${mmss(CONS.fac.downUntil-t)}`:down?`LINE DOWN · restart in ${mmss(CONS.fac.downUntil-t)}`:P?"Running":s>0.005&&fl>0.05?"Lights flicker":"Running",ix,y+190,restarting?"#f3c75f":down?"#ff9a9a":P?"#7fcf9a":"#dbe4ec","bold 11px system-ui");
+   txt(restarting?`RESTARTING · back up in ${mmss(CONS.fac.downUntil-t)}`:down?`LINE DOWN · restart in ${mmss(CONS.fac.downUntil-t)}`:P?(fl>0.05?"Running · lights flicker":"Running"):s>0.005&&fl>0.05?"Lights flicker":"Running",ix,y+190,restarting?"#f3c75f":down?"#ff9a9a":P?"#7fcf9a":"#dbe4ec","bold 11px system-ui");
    gauge(x+12,y+204,W-24,s,P,[[0.005,"flicker"],[0.10,"drives"],[0.15,"PLC"]]);
    txt(`Drive trips ${cnt.vfd} · PLC faults ${cnt.plc} · line stops ${CONS.fac.stops}`,ix,y+248,"#c9d3dc","10px system-ui");
    txt(`Line down so far: ${mmss(CONS.fac.downTotal)}${F.costHr?` · ${money(CONS.fac.downTotal/3600*F.costHr)} lost`:""}`,ix,y+264,"#f3c75f","bold 11px system-ui");
-   txt(P?"Sag is on the wire; the plant never sees it":"Every stop: scrap, restart, missed shipments",ix,y+282,"#9fb0c0","9px system-ui");}
+   txt(P?"Deep sags transferred, line keeps running; shallow ones just flicker":"Every stop: scrap, restart, missed shipments",ix,y+282,"#9fb0c0","9px system-ui");}
   if(nb.k==="sb"){const posDown=t<CONS.sb.posUntil&&!P,coolDown=t<CONS.sb.coolUntil&&!P;
    rr(ix,iy+20,150,100,3,"#1d3a5c");cx.fillStyle="#b7791f";cx.fillRect(ix,iy+20,150,10);for(let i=0;i<6;i++){cx.fillStyle=i%2?"#f3c75f":"#b7791f";cx.fillRect(ix+i*25,iy+30,25,6);}
    // sign
@@ -296,11 +297,11 @@ function paint(){const w=cv.width,h=cv.height;const now=performance.now();const 
    rr(ix+170,iy+26,70,48,3,"#132a44","#3a5a7f");rr(ix+176,iy+32,58,30,2,posDown?"#2a2a3a":"#0f3d2a");txt(posDown?((CONS.sb.posUntil-t)<30?"restarting":"rebooting…"):"SALE OK",ix+205,iy+50,posDown?"#ffb38a":"#7fcf9a","bold 9px system-ui","center");txt("register / card reader",ix+170,iy+86,"#9fb0c0","9px system-ui");
    // cooler
    rr(ix+170,iy+92,70,30,3,"#132a44","#3a5a7f");fan(ix+190,iy+107,9,coolDown?0:ang*2,coolDown);txt("walk-in cooler",ix+204,iy+111,"#9fb0c0","9px system-ui");if(coolDown)tag(ix+206,iy+100,(CONS.sb.coolUntil-t)<45?"RESTART":"STALLED",(CONS.sb.coolUntil-t)<45?"#b7791f":"#c0392b");
-   txt(posDown||coolDown?(posDown?"Checkout down":"Cooler restarting under load"):P?"Open":fl>0.05?"Sign and lights flicker":"Open",ix,y+190,(posDown||coolDown)?"#ff9a9a":P?"#7fcf9a":"#dbe4ec","bold 11px system-ui");
+   txt(posDown||coolDown?(posDown?"Checkout down":"Cooler restarting under load"):P?(fl>0.05?"Open · sign flickers":"Open"):fl>0.05?"Sign and lights flicker":"Open",ix,y+190,(posDown||coolDown)?"#ff9a9a":P?"#7fcf9a":"#dbe4ec","bold 11px system-ui");
    gauge(x+12,y+204,W-24,s,P,[[0.005,"flicker"],[0.12,"registers"],[0.18,"coolers"]]);
    txt(`Register reboots ${cnt.pos} · cooler stalls ${cnt.cool}`,ix,y+248,"#c9d3dc","10px system-ui");
    txt(`Checkout and cooling lost: ${mmss(CONS.sb.lostTotal)}${F.shopHr?` · ${money(CONS.sb.lostTotal/3600*F.shopHr)} in sales`:""}`,ix,y+264,"#f3c75f","bold 11px system-ui");
-   txt(P?"Customers never notice":"Abandoned sales, spoiled stock, service calls",ix,y+282,"#9fb0c0","9px system-ui");}
+   txt(P?"Registers and coolers never notice; a flicker at worst":"Abandoned sales, spoiled stock, service calls",ix,y+282,"#9fb0c0","9px system-ui");}
   if(nb.k==="home"){const rDown=t<CONS.home.routerUntil&&!P,hDown=t<CONS.home.hvacUntil&&!P;
    // house
    cx.fillStyle="#1d3a5c";cx.beginPath();cx.moveTo(ix+10,iy+60);cx.lineTo(ix+70,iy+14);cx.lineTo(ix+130,iy+60);cx.closePath();cx.fill();cx.fillRect(ix+20,iy+60,100,60);
@@ -310,16 +311,16 @@ function paint(){const w=cv.width,h=cv.height;const now=performance.now();const 
    // router + TV
    rr(ix+196,iy+30,50,16,3,"#132a44","#3a5a7f");cx.fillStyle=rDown?((Math.floor(t*6)%2)?"#ffb38a":"#333"):"#7fcf9a";cx.beginPath();cx.arc(ix+206,iy+38,3,0,Math.PI*2);cx.fill();txt(rDown?"rebooting":"wi-fi",ix+214,iy+41,rDown?"#ffb38a":"#9fb0c0","9px system-ui");
    rr(ix+196,iy+60,50,32,2,"#132a44","#3a5a7f");rr(ix+200,iy+64,42,22,1,rDown?"#1a1a2a":"#15405f");txt("TV",ix+221,iy+79,rDown?"#555":"#9fd3ff","bold 9px system-ui","center");
-   txt(rDown||hDown?(hDown?"A/C stalled, restarting under load":"Internet down, devices rebooting"):P?"Normal evening":fl>0.05?"Lights flicker":"Normal evening",ix,y+190,(rDown||hDown)?"#ff9a9a":P?"#7fcf9a":"#dbe4ec","bold 11px system-ui");
+   txt(rDown||hDown?(hDown?"A/C stalled, restarting under load":"Internet down, devices rebooting"):P?(fl>0.05?"Normal evening · lights flicker":"Normal evening"):fl>0.05?"Lights flicker":"Normal evening",ix,y+190,(rDown||hDown)?"#ff9a9a":P?"#7fcf9a":"#dbe4ec","bold 11px system-ui");
    gauge(x+12,y+204,W-24,s,P,[[0.005,"flicker"],[0.12,"routers"],[0.18,"A/C"]]);
    txt(`Flicker events ${cnt.led} · router reboots ${cnt.router} · A/C stalls ${cnt.hvac}`,ix,y+248,"#c9d3dc","10px system-ui");
    txt(`Outage-like time: ${mmss(CONS.home.outTotal)}`,ix,y+264,"#f3c75f","bold 11px system-ui");
-   txt(P?"The neighbor's swings stay on the wire":"Complaints to the utility; nothing they can fix soon",ix,y+282,"#9fb0c0","9px system-ui");}
+   txt(P?"Routers and A/C keep running; shallow sags still flicker":"Complaints to the utility; nothing they can fix soon",ix,y+282,"#9fb0c0","9px system-ui");}
  });
  /* ---- bottom strip: the fix state ---- */
  cx.fillStyle=F.c4?"rgba(27,138,76,.25)":"rgba(192,57,43,.18)";cx.fillRect(0,512,900,48);
  const fixName="C4 one-system battery at the customer's main";
- if(F.c4){txt(`THE FIX IS ON · ${fixName}`,14,530,"#b9f0cf","bold 12px system-ui");txt("Sub-cycle transfer at the main, grid-forming battery carries the site through the sag, re-syncs when the wire recovers. The same sag is still on the wire; nobody inside sees it.",14,548,"#b9f0cf","11px system-ui");}else{txt("THE FIX IS OFF · every site shown is exposed to the neighbor's swings",14,530,"#ffc9c4","bold 12px system-ui");txt("Source-side fixes (ERCOT swing limit, utility STATCOM) are proposals and multi-year programmes on someone else's budget.",14,548,"#ffc9c4","11px system-ui");}
+ if(F.c4){txt(`THE FIX IS ON · ${fixName}`,14,530,"#b9f0cf","bold 12px system-ui");txt("Deep sags: the main transfers to the battery in milliseconds and nothing inside drops out. Shallow sags still reach the lights as a flicker, a nuisance, not a loss.",14,548,"#b9f0cf","11px system-ui");}else{txt("THE FIX IS OFF · every site shown is exposed to the neighbor's swings",14,530,"#ffc9c4","bold 12px system-ui");txt("Source-side fixes (ERCOT swing limit, utility STATCOM) are proposals and multi-year programmes on someone else's budget.",14,548,"#ffc9c4","11px system-ui");}
  if(STORY.on)storyOverlay();}
 function gauge(x,y,w,s,P,marks){cx.fillStyle="#071320";cx.fillRect(x,y,w,10);const pct=Math.min(1,s/0.35);cx.fillStyle=P?"#1b8a4c":s>0.18?"#c0392b":s>0.10?"#e57373":s>0.005?"#f3c75f":"#7fcf9a";cx.fillRect(x,y,w*pct,10);
  marks.forEach(([v,l])=>{const mx=x+w*Math.min(1,v/0.35);cx.strokeStyle="#9fb0c0";cx.beginPath();cx.moveTo(mx,y-2);cx.lineTo(mx,y+12);cx.stroke();txt(l,mx+2,y+22,"#6f8296","8px system-ui");});
@@ -351,7 +352,7 @@ const BEATS=[
  {focus:[600,190,280,330],dur:10,fix:false,cap:"<b>3 · Homes, farthest out, see the deepest sag.</b> Lights flicker. The Wi-Fi router reboots and the TV resets. The air-conditioning compressor stalls and restarts under load, over and over. The complaint goes to the utility, which has nothing it can fix this year."},
  {focus:[310,190,280,330],dur:10,fix:false,cap:"<b>4 · Small businesses.</b> The sign and the lights flicker. Registers and card readers reboot mid-sale. The walk-in cooler compressor stalls and short-cycles, and stock spoils quietly. Each event is small; the month of them is not."},
  {focus:[20,190,280,330],dur:11,fix:false,cap:"<b>5 · The factory, nearest the substation, still gets hit.</b> Drives trip on undervoltage after a few cycles at 10–15 %. The PLC's 24 V supply rides through 20 ms, then faults. The line stops; a restart takes minutes at best and often most of an hour: scrap, re-homing, missed shipments, a crew standing still."},
- {focus:[0,190,900,370],dur:12,fix:true,cap:"<b>6 · The fix is at your main, not at the neighbor's.</b> A grid-forming battery behind a sub-cycle transfer switch at the point of interconnection: when the wire sags, the switch opens in a few milliseconds and the battery carries your whole site; it re-syncs when the wire recovers. The same sag is still on the wire. Nobody inside notices. And it is the same battery that smooths your own load steps and shaves the 4CP bill."},
+ {focus:[0,190,900,370],dur:12,fix:true,cap:"<b>6 · The fix is at your main, not at the neighbor's.</b> A grid-forming battery behind a sub-cycle transfer switch at the point of interconnection: when the wire sags, the switch opens in a few milliseconds and the battery carries your whole site; it re-syncs when the wire recovers. The same sag is still on the wire, and shallow ones still show as a flicker in the lights, a nuisance; but nothing that costs money drops out. And it is the same battery that smooths your own load steps and shaves the 4CP bill."},
  {focus:null,dur:10,fix:true,cap:"<b>7 · Why not wait for someone else?</b> ERCOT's swing limit and the utility's STATCOM would help at the source, but they are proposals and multi-year programmes on other people's budgets. The battery is yours, it is in service before the campus energises, and the monthly report shows every sag it caught."}];
 function storyGo(i){STORY.on=true;STORY.i=Math.max(0,Math.min(BEATS.length-1,i));const b=BEATS[STORY.i];F.c4=b.fix;syncFix();if(!F.run){F.run=true;$("#runBtn").setAttribute("aria-pressed",true);$("#runBtn").textContent="Running";}
  $("#storyCap").innerHTML=b.cap;$("#storyBar").style.display="flex";$("#storyIdx").textContent=`${STORY.i+1} / ${BEATS.length}`;STORY.until=performance.now()+b.dur*1000;fireStep();if(STORY.i>=2&&STORY.i<=5)setTimeout(fireStep,2500);}
