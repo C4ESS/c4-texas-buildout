@@ -286,7 +286,7 @@ function paint(){const w=cv.width,h=cv.height;const now=performance.now();const 
    gauge(x+12,y+204,W-24,s,P,[[0.005,"flicker"],[0.10,"drives"],[0.15,"PLC"]]);
    txt(`Flicker ${cnt.flFac} · drive trips ${cnt.vfd} · PLC faults ${cnt.plc} · line stops ${CONS.fac.stops}`,ix,y+248,"#c9d3dc","10px system-ui");
    txt(`Line down so far: ${mmss(CONS.fac.downTotal)}${F.costHr?` · ${money(CONS.fac.downTotal/3600*F.costHr)} lost`:""}`,ix,y+264,"#f3c75f","bold 11px system-ui");
-   txt(P?"Deep sags transferred, line keeps running; shallow ones just flicker":"Every stop: scrap, restart, missed shipments",ix,y+282,"#9fb0c0","9px system-ui");}
+   txt(P?"Deep sags transferred, line runs; shallow ones just flicker":"Every stop: scrap, restart, missed shipments",ix,y+282,"#9fb0c0","9px system-ui");}
   if(nb.k==="sb"){const posDown=t<CONS.sb.posUntil&&!P,coolDown=t<CONS.sb.coolUntil&&!P;
    rr(ix,iy+20,150,100,3,"#1d3a5c");cx.fillStyle="#b7791f";cx.fillRect(ix,iy+20,150,10);for(let i=0;i<6;i++){cx.fillStyle=i%2?"#f3c75f":"#b7791f";cx.fillRect(ix+i*25,iy+30,25,6);}
    // sign
