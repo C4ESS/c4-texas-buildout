@@ -339,7 +339,7 @@ function paint(){const w=cv.width,h=cv.height;const now=performance.now();const 
   else if(nb.k==="sb"){const posDown=t<CONS.sb.posUntil&&!P&&!dark,coolDown=t<CONS.sb.coolUntil&&!P&&!dark;
    rr(ix,iy+20,150,100,3,"#1d3a5c");cx.fillStyle="#b7791f";cx.fillRect(ix,iy+20,150,10);for(let i=0;i<6;i++){cx.fillStyle=i%2?"#f3c75f":"#b7791f";cx.fillRect(ix+i*25,iy+30,25,6);}
    // sign
-   rr(ix+40,iy+42,70,18,3,"#0b1a2b");for(let i=0;i<4;i++)lamp(ix+52+i*16,iy+51,4,lampOn(i+3),true);txt("OPEN",ix+75,iy+56,`rgba(255,120,120,${0.3+0.7*lampOn(1)})`,"bold 9px system-ui","center");
+   rr(ix+40,iy+42,70,18,3,"#0b1a2b");for(let i=0;i<4;i++)lamp(ix+52+i*16,iy+51,4,lampOn(i+3),true);
    // door + window lamps
    rr(ix+60,iy+78,30,42,2,"#0b1a2b");lamp(ix+20,iy+90,5,lampOn(5),true);lamp(ix+130,iy+90,5,lampOn(6),true);
    // POS
