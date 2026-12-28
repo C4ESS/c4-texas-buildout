@@ -194,7 +194,7 @@ let t=0,load=40,target=40,V=[],evts=[],lastStep=0,nextStep=4,flick=0,cnt={led:0,
 let loadHist=[];
 // consequence clocks (simulated seconds)
 const CONS={fac:{downUntil:0,downDur:1,downTotal:0,stops:0,wasDown:false},sb:{posUntil:0,coolUntil:0,lostTotal:0},home:{routerUntil:0,hvacUntil:0,outTotal:0}};
-const NEIGH=[{k:"fac",n:"Factory",sub:"drives, PLCs, high-bay LEDs",x:20},{k:"sb",n:"Small businesses",sub:"registers, LED signs, coolers",x:310,n2:"Shopping center",sub2:"six suites, registers, coolers, lot lighting and sign"},{k:"home",n:"Homes",sub:"lights, routers, air conditioning",x:600}];
+const NEIGH=[{k:"fac",n:"Factory",sub:"drives, PLCs, high-bay LEDs",x:20},{k:"sb",n:"Small businesses",sub:"registers, LED signs, coolers",x:310,n2:"Shopping center",sub2:"five suites, registers, coolers, lot lighting and sign"},{k:"home",n:"Homes",sub:"lights, routers, air conditioning",x:600}];
 const DISTF={fac:0.5,sb:1.0,home:1.75};const XFER=0.08; // relay MID transfers above this sag; shallower sags still reach the lights
 function sag(){const dL=Math.abs(load-prevLoad);let dv=dL/F.ssc;dv*=1+F.dist*0.12;if(F.stat)dv*=0.4;return Math.min(0.6,dv);}
 function sagAt(dv,k){return Math.min(0.6,dv*(1+F.dist*DISTF[k]*0.12)/(1+F.dist*0.12));}
@@ -293,41 +293,45 @@ function paint(){const w=cv.width,h=cv.height;const now=performance.now();const 
    txt(`Line down so far: ${mmss(CONS.fac.downTotal)}${F.costHr?` · ${money(CONS.fac.downTotal/3600*F.costHr)} lost`:""}`,ix,y+264,"#f3c75f","bold 11px system-ui");
    txt(P?"Deep sags transferred, line runs; shallow ones just flicker":"Every stop: scrap, restart, missed shipments",ix,y+282,"#9fb0c0","9px system-ui");}
   if(CEN){const m=scProt();const posDown=t<CONS.sb.posUntil&&!dark,coolDown=t<CONS.sb.coolUntil&&!dark;
-   const big=[0,3];const suiteP=i=>m==="master";const lp=m==="master";const outAll=F.mode==="outage"&&!suiteP(0);
-   const names=["CAFÉ","NAILS","MART","CLINIC","PIZZA","GYM"],aw=["#c0392b","#1b8a4c","#2a6db5","#b7791f","#c0392b","#2a6db5"];
-   const bx=ix-2,by=iy+6,bw=236,bh=96;
-   // parking lot
-   cx.fillStyle="#141c26";cx.fillRect(ix-8,by+bh,266,30);cx.strokeStyle="#3a4654";cx.lineWidth=1;for(let k=0;k<7;k++){cx.beginPath();cx.moveTo(ix+6+k*40,by+bh+6);cx.lineTo(ix+6+k*40,by+bh+26);cx.stroke();}
-   // cars
-   const car=(cxp,cyp,col)=>{rr(cxp,cyp+6,26,9,3,col);rr(cxp+6,cyp,14,8,3,col);cx.fillStyle="#0b1a2b";cx.beginPath();cx.arc(cxp+6,cyp+15,3,0,7);cx.arc(cxp+20,cyp+15,3,0,7);cx.fill();};
-   car(ix+58,by+bh+8,"#8aa0b8");car(ix+140,by+bh+8,"#5d7390");
-   // building body and parapet
-   rr(bx,by,bw,bh,3,"#243f5f");cx.fillStyle="#1a3049";cx.fillRect(bx,by,bw,12);cx.fillStyle="#2f5172";cx.fillRect(bx,by+12,bw,3);
-   // suites
-   for(let i=0;i<6;i++){const sx=bx+2+i*39,sw=36;const dk=outAll;const on=dk?0.04:lp?1:(1-fl*(0.5+0.5*Math.sin(t*40+i)));
-    // sign board
-    rr(sx+2,by+17,sw-4,11,2,"#0b1a2b");txt(names[i],sx+sw/2,by+25.5,`rgba(255,214,120,${0.25+0.75*on})`,"bold 7px system-ui","center");
-    // awning
-    cx.fillStyle=aw[i];cx.beginPath();cx.moveTo(sx,by+31);cx.lineTo(sx+sw,by+31);cx.lineTo(sx+sw-3,by+38);cx.lineTo(sx+3,by+38);cx.closePath();cx.fill();
-    // storefront glass
-    const glow=0.08+0.5*on;cx.fillStyle=`rgba(255,228,170,${glow})`;cx.fillRect(sx+3,by+40,sw-6,42);cx.strokeStyle="#0b1a2b";cx.lineWidth=1;cx.strokeRect(sx+3,by+40,sw-6,42);cx.beginPath();cx.moveTo(sx+sw/2,by+40);cx.lineTo(sx+sw/2,by+82);cx.stroke();
-    // door (right half)
-    cx.fillStyle="#0b1a2b";cx.fillRect(sx+sw/2+3,by+58,sw/2-6,24);cx.fillStyle="#8aa0b8";cx.fillRect(sx+sw/2+5,by+70,3,2);
-    // interior: counter + register LED
-    const rd=!dk&&!suiteP(i)&&posDown;cx.fillStyle="#1d3a5c";cx.fillRect(sx+6,by+66,sw/2-8,4);cx.fillStyle=dk?"#2a2a3a":rd?"#ff6b6b":"#7fcf9a";cx.fillRect(sx+8,by+62,5,3);
-    // cooler in two suites
-    if(i===1||i===4){const cd=!dk&&!suiteP(i)&&coolDown;rr(sx+sw/2-8,by+44,6,16,1,cd?"#5a1f1f":"#15405f");cx.fillStyle=cd?"#ff6b6b":"#9fd3ff";cx.fillRect(sx+sw/2-7,by+46,4,2);}
-    // ceiling lamp
-    lamp(sx+sw/4+2,by+46,2.5,on,true);
+   const suiteP=i=>m==="master";const lp=m==="master";const outAll=F.mode==="outage"&&!F.sc;
+   const names=["CAFE","NAILS","MART","CLINIC","PIZZA"],aw=["#c0392b","#1b8a4c","#2a6db5","#b7791f","#c0392b"];
+   const bx=ix-6,by=iy+2,bw=240,bh=104,n=5,sw=bw/n;
+   // night sky glow behind the building when lit
+   if(!outAll){const g=cx.createLinearGradient(0,by-10,0,by+bh);g.addColorStop(0,"rgba(255,214,120,0)");g.addColorStop(1,"rgba(255,214,120,.10)");cx.fillStyle=g;cx.fillRect(bx-10,by-10,bw+40,bh+10);}
+   // parking lot with stripes
+   cx.fillStyle="#121a24";cx.fillRect(ix-10,by+bh,270,28);cx.strokeStyle="#2e3a48";cx.lineWidth=1.2;for(let k=0;k<=n;k++){cx.beginPath();cx.moveTo(bx+k*sw,by+bh+8);cx.lineTo(bx+k*sw,by+bh+24);cx.stroke();}
+   // building: wall, cornice, base
+   rr(bx,by,bw,bh,2,"#2b4766");cx.fillStyle="#1a3049";cx.fillRect(bx,by,bw,14);cx.fillStyle="#3b5f85";cx.fillRect(bx,by+14,bw,2);cx.fillStyle="#1a3049";cx.fillRect(bx,by+bh-6,bw,6);
+   for(let i=0;i<n;i++){const sx=bx+i*sw;const dk=outAll;const on=dk?0.03:lp?1:(1-fl*(0.5+0.5*Math.sin(t*40+i)));
+    // pilaster between suites
+    cx.fillStyle="#1f3a57";cx.fillRect(sx,by+14,3,bh-20);
+    // sign band: dark box with glowing letters
+    rr(sx+6,by+19,sw-12,13,2,"#0b1a2b");txt(names[i],sx+sw/2,by+29,`rgba(255,220,130,${0.18+0.82*on})`,"bold 8px system-ui","center");
+    // awning with scallops
+    cx.fillStyle=aw[i];cx.beginPath();cx.moveTo(sx+4,by+36);cx.lineTo(sx+sw-4,by+36);cx.lineTo(sx+sw-7,by+44);cx.lineTo(sx+7,by+44);cx.closePath();cx.fill();for(let k=0;k<4;k++){cx.beginPath();cx.arc(sx+10+k*(sw-20)/3,by+44,2.6,0,Math.PI);cx.fill();}
+    // glass: warm interior glow, white mullions
+    const gx=sx+6,gy=by+47,gw=sw-12,gh=bh-57;const glow=0.06+0.6*on;cx.fillStyle=`rgba(255,226,160,${glow})`;cx.fillRect(gx,gy,gw,gh);
+    // interior silhouettes: shelves/counter
+    cx.fillStyle=`rgba(13,34,56,${0.35+0.4*(1-on)})`;cx.fillRect(gx+3,gy+gh-14,gw*0.45,4);cx.fillRect(gx+3,gy+8,gw*0.45,2);cx.fillRect(gx+3,gy+16,gw*0.45,2);
+    // register LED on the counter
+    const rd=!dk&&!suiteP(i)&&posDown;cx.fillStyle=dk?"#2a2a3a":rd?"#ff5a4a":"#5ee08a";cx.fillRect(gx+6,gy+gh-18,4,3);
+    // cooler in suites 1 and 3
+    if(i===1||i===3){const cd=!dk&&!suiteP(i)&&coolDown;rr(gx+gw*0.55,gy+6,gw*0.3,gh-22,1,cd?"#6b2222":"#17496f");cx.fillStyle=cd?"#ff5a4a":"#bfe6ff";cx.fillRect(gx+gw*0.55+2,gy+9,gw*0.3-4,1.5);}
+    // mullions and door
+    cx.strokeStyle="#e8eef4";cx.lineWidth=1;cx.strokeRect(gx+0.5,gy+0.5,gw-1,gh-1);cx.beginPath();cx.moveTo(gx+gw*0.55,gy);cx.lineTo(gx+gw*0.55,gy+gh);cx.stroke();
+    cx.fillStyle="#9fb0c0";cx.fillRect(gx+gw*0.55+gw*0.1,gy+gh*0.55,1.5,3);
+    if((i===1||i===3)&&!dk&&!suiteP(i)&&coolDown)tag(gx+2,gy+gh-4,"COOLER STALLED","#c0392b");
+    // ceiling lamp + flicker halo on the sidewalk
+    lamp(sx+sw*0.3,gy+5,2.2,on,true);if(on>0.5){cx.fillStyle=`rgba(255,226,160,${0.08*on})`;cx.fillRect(gx-2,by+bh,gw+4,8);}
    }
-   // battery cabinet at the main (left of building)
-   const bon=F.sc;rr(ix-8,by+bh-26,12,26,2,bon?"#1b8a4c":"#3a4654");cx.fillStyle=bon?"#b9f0cf":"#55606e";cx.fillRect(ix-5,by+bh-22,6,2);txt(bon?"battery":"main",ix-2,by+bh+5,"#9fb0c0","7px system-ui","center");
+   // battery cabinet at the main
+   const bon=F.sc;rr(bx-14,by+bh-30,12,30,2,bon?"#1b8a4c":"#3a4654","#0b1a2b");cx.fillStyle=bon?"#b9f0cf":"#55606e";cx.fillRect(bx-11,by+bh-26,6,2);cx.fillRect(bx-11,by+bh-22,6,2);txt(bon?"battery":"main",bx-8,by+bh+6,"#9fb0c0","7px system-ui","center");
    // pylon sign
-   const hon=outAll&&!F.sc?0.04:F.sc?1:(1-fl*0.5);cx.fillStyle="#3a4654";cx.fillRect(ix+246,by+8,4,bh-8);rr(ix+236,by-6,24,20,3,"#0b1a2b");cx.fillStyle=`rgba(255,214,120,${0.2+0.8*hon})`;cx.fillRect(ix+238,by-4,20,16);txt("PLAZA",ix+248,by+7,"#0d2238","bold 6px system-ui","center");
+   const hon=outAll?0.03:F.sc?1:(1-fl*0.5);cx.fillStyle="#3a4654";cx.fillRect(bx+bw+8,by-2,4,bh+2);rr(bx+bw-2,by-14,24,20,3,"#0b1a2b","#3a4654");cx.fillStyle=`rgba(255,214,120,${0.12+0.88*hon})`;cx.fillRect(bx+bw,by-12,20,16);txt("PLAZA",bx+bw+10,by-1,"#0d2238","bold 6px system-ui","center");
    // lot light
-   cx.fillStyle="#3a4654";cx.fillRect(ix+224,by+bh-30,2,30);cx.fillStyle=`rgba(220,236,255,${0.12*hon})`;cx.beginPath();cx.moveTo(ix+225,by+bh-30);cx.lineTo(ix+205,by+bh+28);cx.lineTo(ix+245,by+bh+28);cx.closePath();cx.fill();lamp(ix+225,by+bh-30,2.5,hon,false);
-   const exposed=m==="none"?6:m==="own"?4:0;
-   txt(F.mode==="outage"?(m==="none"?"Dark, waiting for the utility":m==="own"?"Two anchors and the lot lit; four suites dark":m==="protected"?"Coolers and registers on; lights dim":"Whole center on battery"):exposed?(fl>0.05||posDown||coolDown?`${exposed} of 6 suites exposed: flicker, resets, stalls`:`${exposed} of 6 suites exposed`):(m==="protected"&&fl>0.05?"Open · lights flicker, registers hold":"Open"),ix,y+190,exposed&&(posDown||coolDown)?"#ff9a9a":exposed?"#dbe4ec":"#7fcf9a","bold 11px system-ui");
+   cx.fillStyle="#3a4654";cx.fillRect(bx+bw+22,by+bh-34,2,34);cx.fillStyle=`rgba(220,236,255,${0.14*hon})`;cx.beginPath();cx.moveTo(bx+bw+23,by+bh-34);cx.lineTo(bx+bw+2,by+bh+26);cx.lineTo(bx+bw+44,by+bh+26);cx.closePath();cx.fill();lamp(bx+bw+23,by+bh-34,2.5,hon,false);
+   const exposed=m==="none"?5:0;
+   txt(F.mode==="outage"?(m==="none"?"Dark, waiting for the utility":m==="own"?"Two anchors and the lot lit; four suites dark":m==="protected"?"Coolers and registers on; lights dim":"Whole center on battery"):exposed?(fl>0.05||posDown||coolDown?`${exposed} of 5 suites exposed: flicker, resets, stalls`:`${exposed} of 5 suites exposed`):(m==="protected"&&fl>0.05?"Open · lights flicker, registers hold":"Open"),ix,y+190,exposed&&(posDown||coolDown)?"#ff9a9a":exposed?"#dbe4ec":"#7fcf9a","bold 11px system-ui");
    gauge(x+12,y+204,W-24,s,!exposed,[[0.005,"flicker"],[0.12,"registers"],[0.18,"coolers"]]);
    txt(`Flicker ${cnt.flSb} · register reboots ${cnt.pos} · cooler stalls ${cnt.cool}`,ix,y+248,"#c9d3dc","10px system-ui");
    txt(`Checkout and cooling lost: ${mmss(CONS.sb.lostTotal)}${F.shopHr?` · ${money(CONS.sb.lostTotal/3600*F.shopHr)} in sales`:""}`,ix,y+264,"#f3c75f","bold 11px system-ui");
@@ -413,15 +417,21 @@ function storyTick(now){const SEQ=STORY.seq||BEATS;if(STORY.auto&&now>STORY.unti
 function storyEnd(){STORY.on=false;STORY.seq=null;F.mode="normal";F.sc=false;F.example="factory";$("#storyBar").style.display="none";}
 function storyOverlay(){const b=(STORY.seq||BEATS)[STORY.i];if(!b.focus)return;const [fx,fy,fw,fh]=b.focus;cx.save();cx.fillStyle="rgba(5,12,22,.62)";cx.beginPath();cx.rect(0,0,900,560);cx.rect(fx-6,fy-6,fw+12,fh+12);cx.fill("evenodd");cx.restore();cx.strokeStyle="#f3c75f";cx.lineWidth=2;cx.strokeRect(fx-6,fy-6,fw+12,fh+12);}
 const MOMENTS=[
- {focus:[20,190,280,330],dur:12,fix:true,mode:"normal",cap:"<b>A brief voltage dip.</b> A voltage dip can reset sensitive equipment. A battery system designed for power quality can help the factory keep running through a brief dip. <i>How long does it take your operation to restart?</i><br><span class=\"small\" style=\"color:#c9d3dc\">The shops and homes on their own services still feel the dip. Illustrative example.</span>"},
- {focus:[20,190,280,330],dur:11,fix:true,mode:"peak",step:false,cap:"<b>A costly peak.</b> When several loads run at once, the battery can supply part of the demand. A lower peak at the utility meter can reduce the bill if the tariff charges for that peak. <i>Do demand charges account for much of your bill?</i>"},
- {focus:[0,0,900,520],dur:12,fix:true,mode:"outage",step:false,cap:"<b>A utility outage.</b> When utility power is lost, a system designed for backup can supply the factory from stored energy. <i>How long would you need to keep operating?</i><br><span class=\"small\" style=\"color:#c9d3dc\">Saving more battery energy for an outage extends backup time and leaves less available for lowering the bill.</span>"},
- {focus:null,dur:12,fix:true,mode:"normal",step:false,cap:"<b>One battery, three reasons.</b> The same system at the factory's main did all three. <i>Which would you like to look at first for your site: a recent equipment restart, your demand charges, or an outage you needed to get through?</i><br><span class=\"small\" style=\"color:#c9d3dc\">What it is worth depends on your tariff and demand profile; the Impact model tab shows a labelled example with bill savings and total value separately.</span>"}];
+ {focus:[20,190,280,330],dur:9,fix:false,mode:"normal",cap:"<b>The problem: a brief voltage dip.</b> A voltage dip can reset sensitive equipment. Watch the drives trip, the PLC fault and the line stop.<br><span class=\"small\" style=\"color:#c9d3dc\">Illustrative example.</span>"},
+ {focus:[20,190,280,330],dur:9,fix:true,mode:"normal",cap:"<b>The solution.</b> A battery system designed for power quality at the factory's main helps it keep running through the same dip. <i>How long does it take your operation to restart?</i><br><span class=\"small\" style=\"color:#c9d3dc\">The shops and homes on their own services still feel the dip.</span>"},
+ {focus:[20,190,280,330],dur:8,fix:false,mode:"peak",step:false,cap:"<b>The problem: a costly peak.</b> When several loads run at once, the whole peak crosses the utility meter and sets the demand charge."},
+ {focus:[20,190,280,330],dur:9,fix:true,mode:"peak",step:false,cap:"<b>The solution.</b> The battery supplies part of the demand. A lower peak at the utility meter can reduce the bill if the tariff charges for that peak. <i>Do demand charges account for much of your bill?</i>"},
+ {focus:[0,0,900,520],dur:8,fix:false,mode:"outage",step:false,cap:"<b>The problem: a utility outage.</b> The feeder goes dead and the factory stops with the street."},
+ {focus:[0,0,900,520],dur:10,fix:true,mode:"outage",step:false,cap:"<b>The solution.</b> A system designed for backup supplies the factory from stored energy. <i>How long would you need to keep operating?</i><br><span class=\"small\" style=\"color:#c9d3dc\">Saving more battery energy for an outage extends backup time and leaves less available for lowering the bill.</span>"},
+ {focus:null,dur:12,fix:true,mode:"normal",step:false,cap:"<b>One battery, three problems solved.</b> The same system at the factory's main did all three. <i>Which would you like to look at first for your site: a recent equipment restart, your demand charges, or an outage you needed to get through?</i><br><span class=\"small\" style=\"color:#c9d3dc\">What it is worth depends on your tariff and demand profile; the Impact model tab shows a labelled example with bill savings and total value separately.</span>"}];
 const CENTER=[
- {focus:[310,190,280,330],dur:12,fix:false,sc:true,example:"center",mode:"normal",cap:"<b>A brief voltage dip.</b> A dip resets registers and card readers and stalls walk-in coolers across the center. A battery at the center's main, with the tenants behind it, can carry them through. <i>How many service calls did your tenants log last summer?</i><br><span class=\"small\" style=\"color:#c9d3dc\">The factory and homes on their own services still feel the dip. Illustrative example.</span>"},
- {focus:[310,190,280,330],dur:11,fix:false,sc:true,example:"center",mode:"peak",step:false,cap:"<b>A costly peak.</b> When every tenant's HVAC runs at once, the master meter sets the demand charge that lands in CAM. The battery can supply part of that peak. <i>How much of your CAM reconciliation is demand charges?</i>"},
- {focus:[0,0,900,520],dur:12,fix:false,sc:true,example:"center",mode:"outage",step:false,cap:"<b>A utility outage.</b> When the utility drops, the battery keeps the lot lit, the sign on and the tenants you choose open. <i>Which tenants must stay open, and for how long?</i><br><span class=\"small\" style=\"color:#c9d3dc\">Saving more battery energy for an outage extends backup time and leaves less available for lowering the bill.</span>"},
- {focus:null,dur:12,fix:false,sc:true,example:"center",mode:"normal",step:false,cap:"<b>One battery, three reasons.</b> The owner buys it, the tenants lease it on the existing lease, and the energy bill drops. <i>Which would you like to look at first for your center: tenant service calls after a dip, the demand charges in CAM, or an outage you needed to get through?</i>"}];
+ {focus:[310,190,280,330],dur:9,fix:false,sc:false,example:"center",mode:"normal",cap:"<b>The problem: a brief voltage dip.</b> A dip resets registers and card readers and stalls walk-in coolers across the center. Watch the register lights go red and the coolers stall.<br><span class=\"small\" style=\"color:#c9d3dc\">Illustrative example.</span>"},
+ {focus:[310,190,280,330],dur:9,fix:false,sc:true,example:"center",mode:"normal",cap:"<b>The solution.</b> A battery at the center's main, with the tenants behind it, carries them through the same dip. <i>How many service calls did your tenants log last summer?</i><br><span class=\"small\" style=\"color:#c9d3dc\">The factory and homes on their own services still feel the dip.</span>"},
+ {focus:[310,190,280,330],dur:8,fix:false,sc:false,example:"center",mode:"peak",step:false,cap:"<b>The problem: a costly peak.</b> When every tenant's HVAC runs at once, the whole peak crosses the master meter and sets the demand charge that lands in CAM."},
+ {focus:[310,190,280,330],dur:9,fix:false,sc:true,example:"center",mode:"peak",step:false,cap:"<b>The solution.</b> The battery supplies part of that peak, so less crosses the meter. A lower peak reduces the bill if the tariff charges for it. <i>How much of your CAM reconciliation is demand charges?</i>"},
+ {focus:[0,0,900,520],dur:8,fix:false,sc:false,example:"center",mode:"outage",step:false,cap:"<b>The problem: a utility outage.</b> The feeder goes dead. The center goes dark with the street: no sign, no lot lighting, every tenant closed."},
+ {focus:[0,0,900,520],dur:10,fix:false,sc:true,example:"center",mode:"outage",step:false,cap:"<b>The solution.</b> The battery keeps the lot lit, the sign on and the tenants open from stored energy. <i>Which tenants must stay open, and for how long?</i><br><span class=\"small\" style=\"color:#c9d3dc\">Saving more battery energy for an outage extends backup time and leaves less available for lowering the bill.</span>"},
+ {focus:null,dur:12,fix:false,sc:true,example:"center",mode:"normal",step:false,cap:"<b>One battery, three problems solved.</b> The owner buys it, the tenants lease it on the existing lease, and the energy bill drops. <i>Which would you like to look at first for your center: tenant service calls after a dip, the demand charges in CAM, or an outage you needed to get through?</i>"}];
 $("#exBtn").addEventListener("click",()=>{resetCounts();STORY.auto=true;STORY.seq=MOMENTS;storyGo(0);});
 $("#scBtn").addEventListener("click",()=>{resetCounts();STORY.auto=true;STORY.seq=CENTER;storyGo(0);});
 
