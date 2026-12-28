@@ -293,23 +293,39 @@ function paint(){const w=cv.width,h=cv.height;const now=performance.now();const 
    txt(`Line down so far: ${mmss(CONS.fac.downTotal)}${F.costHr?` · ${money(CONS.fac.downTotal/3600*F.costHr)} lost`:""}`,ix,y+264,"#f3c75f","bold 11px system-ui");
    txt(P?"Deep sags transferred, line runs; shallow ones just flicker":"Every stop: scrap, restart, missed shipments",ix,y+282,"#9fb0c0","9px system-ui");}
   if(CEN){const m=scProt();const posDown=t<CONS.sb.posUntil&&!dark,coolDown=t<CONS.sb.coolUntil&&!dark;
-   // six suites in a strip; suites 0 and 3 are the two large tenants
-   const big=[0,3];const suiteP=i=>m==="master"||m==="protected"||(m==="own"&&big.includes(i));const critP=i=>suiteP(i);const lightP=i=>m==="master"||(m==="own"&&big.includes(i));
-   cx.fillStyle="#1d3a5c";cx.fillRect(ix,iy+14,252,86);cx.fillStyle="#b7791f";cx.fillRect(ix,iy+14,252,8);
-   for(let i=0;i<6;i++){const sx=ix+i*42;const lp=lightP(i);const dk=F.mode==="outage"&&!suiteP(i);const dim=F.mode==="outage"&&suiteP(i)&&!lp;cx.fillStyle=i%2?"#24466d":"#1d3a5c";cx.fillRect(sx,iy+22,42,78);
-    // sign lamp and window lamp
-    const on=dk?0.05:dim?0.45:lp?1:(1-fl*(0.5+0.5*Math.sin(t*40+i)));lamp(sx+21,iy+32,4,on,true);lamp(sx+12,iy+64,4,on,true);
-    // register (critical) status square
-    const rd=!dk&&!critP(i)&&posDown;cx.fillStyle=dk?"#2a2a3a":rd?"#5a1f1f":"#0f3d2a";cx.fillRect(sx+22,iy+58,14,10);
-    // cooler dot for suites 1 and 4
-    if(i===1||i===4){const cd=!dk&&!critP(i)&&coolDown;cx.fillStyle=dk?"#333":cd?"#e57373":"#9fd3ff";cx.beginPath();cx.arc(sx+29,iy+84,4,0,Math.PI*2);cx.fill();}
-    if(big.includes(i))txt("anchor",sx+21,iy+96,"#9fb0c0","8px system-ui","center");
-    // meter per suite or master
-    
+   const big=[0,3];const suiteP=i=>m==="master";const lp=m==="master";const outAll=F.mode==="outage"&&!suiteP(0);
+   const names=["CAFÉ","NAILS","MART","CLINIC","PIZZA","GYM"],aw=["#c0392b","#1b8a4c","#2a6db5","#b7791f","#c0392b","#2a6db5"];
+   const bx=ix-2,by=iy+6,bw=236,bh=96;
+   // parking lot
+   cx.fillStyle="#141c26";cx.fillRect(ix-8,by+bh,266,30);cx.strokeStyle="#3a4654";cx.lineWidth=1;for(let k=0;k<7;k++){cx.beginPath();cx.moveTo(ix+6+k*40,by+bh+6);cx.lineTo(ix+6+k*40,by+bh+26);cx.stroke();}
+   // cars
+   const car=(cxp,cyp,col)=>{rr(cxp,cyp+6,26,9,3,col);rr(cxp+6,cyp,14,8,3,col);cx.fillStyle="#0b1a2b";cx.beginPath();cx.arc(cxp+6,cyp+15,3,0,7);cx.arc(cxp+20,cyp+15,3,0,7);cx.fill();};
+   car(ix+58,by+bh+8,"#8aa0b8");car(ix+140,by+bh+8,"#5d7390");
+   // building body and parapet
+   rr(bx,by,bw,bh,3,"#243f5f");cx.fillStyle="#1a3049";cx.fillRect(bx,by,bw,12);cx.fillStyle="#2f5172";cx.fillRect(bx,by+12,bw,3);
+   // suites
+   for(let i=0;i<6;i++){const sx=bx+2+i*39,sw=36;const dk=outAll;const on=dk?0.04:lp?1:(1-fl*(0.5+0.5*Math.sin(t*40+i)));
+    // sign board
+    rr(sx+2,by+17,sw-4,11,2,"#0b1a2b");txt(names[i],sx+sw/2,by+25.5,`rgba(255,214,120,${0.25+0.75*on})`,"bold 7px system-ui","center");
+    // awning
+    cx.fillStyle=aw[i];cx.beginPath();cx.moveTo(sx,by+31);cx.lineTo(sx+sw,by+31);cx.lineTo(sx+sw-3,by+38);cx.lineTo(sx+3,by+38);cx.closePath();cx.fill();
+    // storefront glass
+    const glow=0.08+0.5*on;cx.fillStyle=`rgba(255,228,170,${glow})`;cx.fillRect(sx+3,by+40,sw-6,42);cx.strokeStyle="#0b1a2b";cx.lineWidth=1;cx.strokeRect(sx+3,by+40,sw-6,42);cx.beginPath();cx.moveTo(sx+sw/2,by+40);cx.lineTo(sx+sw/2,by+82);cx.stroke();
+    // door (right half)
+    cx.fillStyle="#0b1a2b";cx.fillRect(sx+sw/2+3,by+58,sw/2-6,24);cx.fillStyle="#8aa0b8";cx.fillRect(sx+sw/2+5,by+70,3,2);
+    // interior: counter + register LED
+    const rd=!dk&&!suiteP(i)&&posDown;cx.fillStyle="#1d3a5c";cx.fillRect(sx+6,by+66,sw/2-8,4);cx.fillStyle=dk?"#2a2a3a":rd?"#ff6b6b":"#7fcf9a";cx.fillRect(sx+8,by+62,5,3);
+    // cooler in two suites
+    if(i===1||i===4){const cd=!dk&&!suiteP(i)&&coolDown;rr(sx+sw/2-8,by+44,6,16,1,cd?"#5a1f1f":"#15405f");cx.fillStyle=cd?"#ff6b6b":"#9fd3ff";cx.fillRect(sx+sw/2-7,by+46,4,2);}
+    // ceiling lamp
+    lamp(sx+sw/4+2,by+46,2.5,on,true);
    }
-   rr(ix+110,iy+102,32,10,2,"#8aa0b8");txt("center's main",ix+126,iy+122,"#9fb0c0","8px system-ui","center");
-   // house: pylon sign + lot light
-   const houseP=F.sc;const hon=F.mode==="outage"&&!houseP?0.05:houseP?1:(1-fl*0.5);rr(ix+256,iy+24,10,60,2,"#3a5a7f");rr(ix+248,iy+22,26,16,2,"#0b1a2b");lamp(ix+261,iy+30,5,hon,true);txt("sign",ix+261,iy+96,"#9fb0c0","8px system-ui","center");lamp(ix+261,iy+108,4,hon,false);txt("lot",ix+261,iy+124,"#9fb0c0","8px system-ui","center");
+   // battery cabinet at the main (left of building)
+   const bon=F.sc;rr(ix-8,by+bh-26,12,26,2,bon?"#1b8a4c":"#3a4654");cx.fillStyle=bon?"#b9f0cf":"#55606e";cx.fillRect(ix-5,by+bh-22,6,2);txt(bon?"battery":"main",ix-2,by+bh+5,"#9fb0c0","7px system-ui","center");
+   // pylon sign
+   const hon=outAll&&!F.sc?0.04:F.sc?1:(1-fl*0.5);cx.fillStyle="#3a4654";cx.fillRect(ix+246,by+8,4,bh-8);rr(ix+236,by-6,24,20,3,"#0b1a2b");cx.fillStyle=`rgba(255,214,120,${0.2+0.8*hon})`;cx.fillRect(ix+238,by-4,20,16);txt("PLAZA",ix+248,by+7,"#0d2238","bold 6px system-ui","center");
+   // lot light
+   cx.fillStyle="#3a4654";cx.fillRect(ix+224,by+bh-30,2,30);cx.fillStyle=`rgba(220,236,255,${0.12*hon})`;cx.beginPath();cx.moveTo(ix+225,by+bh-30);cx.lineTo(ix+205,by+bh+28);cx.lineTo(ix+245,by+bh+28);cx.closePath();cx.fill();lamp(ix+225,by+bh-30,2.5,hon,false);
    const exposed=m==="none"?6:m==="own"?4:0;
    txt(F.mode==="outage"?(m==="none"?"Dark, waiting for the utility":m==="own"?"Two anchors and the lot lit; four suites dark":m==="protected"?"Coolers and registers on; lights dim":"Whole center on battery"):exposed?(fl>0.05||posDown||coolDown?`${exposed} of 6 suites exposed: flicker, resets, stalls`:`${exposed} of 6 suites exposed`):(m==="protected"&&fl>0.05?"Open · lights flicker, registers hold":"Open"),ix,y+190,exposed&&(posDown||coolDown)?"#ff9a9a":exposed?"#dbe4ec":"#7fcf9a","bold 11px system-ui");
    gauge(x+12,y+204,W-24,s,!exposed,[[0.005,"flicker"],[0.12,"registers"],[0.18,"coolers"]]);
