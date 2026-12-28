@@ -28,7 +28,8 @@ if(window.C4LOGOS)document.getElementById("logo").src=C4LOGOS.header;
 const F={model:document.getElementById("f_model"),map:document.getElementById("f_map")};let cur="model",scen="base";
 function show(t){cur=t;if(t==="map"&&!F.map.src)F.map.src="map.html?embed=1";for(const k in F)F[k].classList.toggle("on",k===t);document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));}
 document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.t)));
-addEventListener("message",e=>{const d=e.data||{};if(d.tab&&F[d.tab])show(d.tab);if(d.scen){scen=d.scen;for(const k in F)if(F[k].contentWindow&&F[k].src&&F[k].contentWindow!==e.source)F[k].contentWindow.postMessage({scen,from:"shell"},"*");}});
-for(const k in F)F[k].addEventListener("load",()=>{if(scen!=="base"&&F[k].contentWindow)F[k].contentWindow.postMessage({scen,from:"shell"},"*");});
+let custom=null;
+addEventListener("message",e=>{const d=e.data||{};if(d.tab&&F[d.tab])show(d.tab);if(d.scen){scen=d.scen;custom=null;for(const k in F)if(F[k].contentWindow&&F[k].src&&F[k].contentWindow!==e.source)F[k].contentWindow.postMessage({scen,from:"shell"},"*");}if(d.custom){custom=d.custom;for(const k in F)if(F[k].contentWindow&&F[k].src&&F[k].contentWindow!==e.source)F[k].contentWindow.postMessage({custom,from:"shell"},"*");}});
+for(const k in F)F[k].addEventListener("load",()=>{if(!F[k].contentWindow)return;if(custom)F[k].contentWindow.postMessage({custom,from:"shell"},"*");else if(scen!=="base")F[k].contentWindow.postMessage({scen,from:"shell"},"*");});
 
 </script></body></html>
