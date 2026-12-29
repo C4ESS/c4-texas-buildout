@@ -165,7 +165,9 @@ function dcCaption(d) {
   const total = DC.filter(cluster => cluster.reg === d.reg).reduce((sum, cluster) => sum + cluster.f, 0);
   const gw = region.newL * d.f / total;
   const status = region.sig ? "over" : region.near ? "near" : "within";
-  $("#dcInfo").textContent = `Selected map cluster · ${d.n}. This scenario assigns it ${n(gw,1)} GW of new load. ${A.rname[d.reg]} is ${status} its modeled regional transmission headroom. The examples below use fixed site assumptions across all clusters.`;
+  const level = d.ssc >= 400 ? "strong" : d.ssc >= 200 ? "typical" : "weak";
+  const wt = $("#siteWalkthrough"); if (wt && wt.setFeeder) wt.setFeeder(level);
+  $("#dcInfo").textContent = `Selected map cluster · ${d.n}. This scenario assigns it ${n(gw,1)} GW of new load. ${A.rname[d.reg]} is ${status} its modeled regional transmission headroom. The walkthrough below assumes a ${level} feeder for this area (an assumption you can change in the feeder panel, not a measurement); the properties, loads and battery sizes stay the same for every cluster.`;
 }
 function selectDC(d, go) {
   sel = d;

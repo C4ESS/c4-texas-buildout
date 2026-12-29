@@ -5,9 +5,30 @@
   const factoryImage = new URL('factory-main.jpg',document.currentScript.src).href;
     // A qualitative feeder trace and each property use the same chapter clock.
   const timing = {dip:.24, recovered:.47, peak:.19, outage:.18, restored:.76};
-  function bindFeeder(root) {
+  // Assumed feeder strength for the illustrative dip. A label, not a measurement: the map suggests a default from the cluster's region and the presenter can change it.
+  const FEEDER = {
+    strong:{name:'strong', pct:82, depth:9.2, note:'a stiff urban feeder, so the same campus step makes a shallow dip'},
+    typical:{name:'typical', pct:70, depth:12, note:'a typical suburban feeder'},
+    weak:{name:'weak', pct:58, depth:14.8, note:'a weak rural feeder, so the same campus step makes a deep dip'}
+  };
+  let feederLevel = 'typical';
+  const feederWatchers = new Set();
+  function setFeederLevel(level) {
+    if (!FEEDER[level] || level === feederLevel) return;
+    feederLevel = level;
+    feederWatchers.forEach(fn => fn());
+  }
+  const feeder = () => FEEDER[feederLevel];
+  function bindFeeder(root, rerender) {
     const byId = id => root.getElementById(id);
     const panel = root.querySelector('.feeder-context');
+    // Assumed-feeder control, shared by every scene.
+    const header = panel.querySelector('.feeder-header span');
+    header.innerHTML = 'Illustrative network · <label>assumed feeder strength <select id="feederStrength" aria-label="Assumed feeder strength"><option value="strong">strong</option><option value="typical">typical</option><option value="weak">weak</option></select></label>';
+    const pick = byId('feederStrength');
+    pick.value = feederLevel;
+    pick.addEventListener('change', () => setFeederLevel(pick.value));
+    feederWatchers.add(() => { if (pick.value !== feederLevel) pick.value = feederLevel; rerender(); });
     const createTrace = name => ({
       path:byId('macro'+name+'Path'), dot:byId('macro'+name+'Dot'), label:byId('macro'+name)
     });
@@ -37,9 +58,9 @@
       let caption;
       if(chapter===0) {
         loadPoints = [[0,12],[timing.dip,4],[timing.recovered,12]];
-        voltPoints = [[0,5],[timing.dip,12],[timing.recovered,5]];
-        caption = dip ? 'A campus load step coincides with a brief dip in this example. Lights on a separate residential service may dim. The site battery supports only its own side of the meter.'
-          : progress<timing.dip ? 'Watch the campus draw and feeder voltage. The factory, shopping strip and homes each have their own service connection.'
+        voltPoints = [[0,5],[timing.dip,feeder().depth],[timing.recovered,5]];
+        caption = dip ? 'A campus load step coincides with a brief dip in this example, assuming '+feeder().note+' (about '+(100-feeder().pct)+'% below normal). Lights on a separate residential service may dim. The site battery supports only its own side of the meter.'
+          : progress<timing.dip ? 'Watch the campus draw and feeder voltage. The factory, shopping strip, restaurant and homes each have their own service connection.'
           : 'Feeder voltage has recovered. Equipment inside a property may still need to restart after the dip.';
       } else if(chapter===1) {
         caption = 'The feeder stays energized and campus draw stays steady. The selected property’s own loads create its billing peak. The battery changes what crosses that meter.';
@@ -51,7 +72,7 @@
           : 'This is a separate utility interruption. Watch the feeder lose supply and recover while the property carries its load from stored energy.';
       }
       plot(campus,loadPoints,progress,outage?'No grid draw':dip?'Stepped up':'Steady');
-      plot(voltage,voltPoints,progress,outage?'Offline':dip?'Brief dip':afterOutage?'Restored':'Normal');
+      plot(voltage,voltPoints,progress,outage?'Offline':dip?'Dip to '+feeder().pct+'%':afterOutage?'Restored':'Normal');
       const service = outage?'Grid power off':dip?'Lights may dim':afterOutage?'Grid power restored':'Grid power available';
       if(homes.textContent!==service)homes.textContent=service;
       if(note.textContent!==caption)note.textContent=caption;
@@ -76,11 +97,11 @@
 .feeder-context{background:#153b37;color:#f4f6ee;padding:12px 17px 10px;font:14px/1.4 "Segoe UI",Arial,sans-serif}
 .feeder-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .feeder-header h3{font:500 22px/1.14 Georgia,serif;margin:0;color:#fff}
-.feeder-header span{font-size:11px;color:#e7d3a3}
+.feeder-header span{font-size:11px;color:#e7d3a3}.feeder-header select{font:inherit;font-size:11px;color:#173c3c;background:#f4f6ee;border:1px solid #cfae70;border-radius:4px;padding:1px 4px;margin-left:2px}
 .feeder-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(160px,1fr);gap:20px;align-items:center;margin-top:3px}
 .network{display:block;width:100%;max-height:103px}.wires{stroke:#83c9b4}.server{stroke:#e7be80}.home-window{fill:#efcf78}
 .node-labels{fill:#e8eee8;font:600 12px "Segoe UI",Arial,sans-serif}
-.factory-view .factory-symbol,.strip-view .strip-symbol{stroke:#ffdf83}.factory-view .factory-name,.strip-view .strip-name{fill:#ffdf83}
+.factory-view .factory-symbol,.strip-view .strip-symbol,.restaurant-view .restaurant-symbol{stroke:#ffdf83}.factory-view .factory-name,.strip-view .strip-name,.restaurant-view .restaurant-name{fill:#ffdf83}
 .feeder-context[data-mode=dip] .wires{stroke:#c7a56b}.feeder-context[data-mode=dip] .home-window{fill:#9e9271}
 .feeder-context[data-mode=out] .wires,.feeder-context[data-mode=out] .server{stroke:#81958e}
 .feeder-context[data-mode=out] .home-window{fill:#435b53}
@@ -98,18 +119,19 @@
 <div id="event" role="tabpanel" aria-labelledby="tab-0"><section class="feeder-context" aria-label="Illustrative shared feeder">
   <div class="feeder-header"><h3>At the shared feeder</h3><span>Illustrative network</span></div>
   <div class="feeder-layout">
-    <svg class="network" viewBox="0 0 510 115" role="img" aria-label="A substation feeds a campus, a factory, a shopping strip and homes on separate service connections.">
+    <svg class="network" viewBox="0 0 510 115" role="img" aria-label="A substation feeds a campus, a factory, a shopping strip, a standalone restaurant and homes on separate service connections.">
       <g class="wires" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M54 51 H462 M54 51 V35 M155 51 V35 M254 51 V68 M357 51 V68 M462 51 V68"/>
+        <path d="M50 51 H470 M50 51 V35 M150 51 V35 M222 51 V68 M305 51 V68 M390 51 V68 M470 51 V68"/>
       </g>
       <g fill="none" stroke="#d1e1d8" stroke-width="2.2" stroke-linejoin="round">
-        <g transform="translate(42 7)"><path d="M0 26h25M3 25l5-18h8l6 18M2 12h20M6 7h12M8 3v4m8-4v4M7 17h12"/></g>
-        <g transform="translate(140 5)"><rect x="0" y="4" width="32" height="23" rx="2"/><path d="M4 10h23M4 16h23M4 22h23" class="server"/></g>
-        <g transform="translate(237 66)" class="factory-symbol"><path d="M1 26V13l10-6v7l10-6v6h4l1-13h6l1 25z"/><path d="M5 20h4m4 0h4m4 0h4"/></g>
-        <g transform="translate(340 67)" class="strip-symbol"><path d="M2 11l3-7h26l3 7zM4 12v13h28V12M9 15v6m7-6v6m6-6v10"/></g>
-        <g transform="translate(444 66)"><path d="M0 14l10-9 10 9m-17-2v14h14V12m3 2 8-7 9 8m-16 0v11h13V13"/><path class="home-window" stroke="none" d="M6 17h5v5H6zm18 1h5v5h-5z"/></g>
+        <g transform="translate(38 7)"><path d="M0 26h25M3 25l5-18h8l6 18M2 12h20M6 7h12M8 3v4m8-4v4M7 17h12"/></g>
+        <g transform="translate(135 5)"><rect x="0" y="4" width="32" height="23" rx="2"/><path d="M4 10h23M4 16h23M4 22h23" class="server"/></g>
+        <g transform="translate(205 66)" class="factory-symbol"><path d="M1 26V13l10-6v7l10-6v6h4l1-13h6l1 25z"/><path d="M5 20h4m4 0h4m4 0h4"/></g>
+        <g transform="translate(288 67)" class="strip-symbol"><path d="M2 11l3-7h26l3 7zM4 12v13h28V12M9 15v6m7-6v6m6-6v10"/></g>
+        <g transform="translate(378 68)" class="restaurant-symbol"><path d="M1 9l4-7h16l4 7zM3 9v15h20V9M9 24v-7h8v7M6 12h3m6 0h3"/></g>
+        <g transform="translate(452 66)"><path d="M0 14l10-9 10 9m-17-2v14h14V12m3 2 8-7 9 8m-16 0v11h13V13"/><path class="home-window" stroke="none" d="M6 17h5v5H6zm18 1h5v5h-5z"/></g>
       </g>
-      <g class="node-labels" text-anchor="middle"><text x="54" y="74">Substation</text><text x="155" y="74">Large-load campus</text><text x="254" y="109" class="factory-name">Factory</text><text x="357" y="109" class="strip-name">Shopping strip</text><text x="462" y="109">Homes</text></g>
+      <g class="node-labels" text-anchor="middle"><text x="50" y="74">Substation</text><text x="150" y="74">Large-load campus</text><text x="222" y="109" class="factory-name">Factory</text><text x="305" y="109" class="strip-name">Shopping strip</text><text x="390" y="109" class="restaurant-name">Restaurant</text><text x="470" y="109">Homes</text></g>
     </svg>
     <div class="traces">
       <div><span>Campus grid draw</span><b id="macroLoad"></b></div>
@@ -128,7 +150,7 @@
 <p class="conditions">The supported view assumes the battery and its controls can carry the stated load, ride through the dip within equipment tolerances, and supply the site independently during the outage. The traces are illustrative.</p><aside class="evidence"><div class="label">Documented evidence</div><p>ERCOT measured a roughly 50 MW swing at a Texas crypto-mining site’s grid connection. EPRI describes how rapid data-center load changes can cause local flicker. The factory outcomes above use example assumptions. <a href="https://pnnldoc.pnnl.gov/main/publications/external/technical_reports/PNNL-39191.pdf#page=14" target="_blank" rel="noopener">Texas field record</a> · <a href="https://www.epri.com/research/products/3002037176" target="_blank" rel="noopener">EPRI study</a></p></aside>
 </div>`;
  root.querySelector('.photo').src=factoryImage;
- const drawFeeder=bindFeeder(root);
+ const drawFeeder=bindFeeder(root,()=>render());
 
 const $=id=>root.getElementById(id);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -150,7 +172,7 @@ function side(badge,tone,label,value,fraction,motion,battery=false,lights='On'){
 function readEvent(i,x){
   if(i===0){
     const hit=timing.dip,recover=timing.recovered,hitYet=x>=hit,dip=hitYet&&x<recover;
-    const baseline=side(hitYet?'Restart required':'Line running',hitYet?'stop':'','Voltage at the line',dip?'70% of normal':'Normal',dip?.7:1,Math.min(x,hit)*4.4,false,dip?'Dimmed':'On');
+    const baseline=side(hitYet?'Restart required':'Line running',hitYet?'stop':'','Voltage at the line',dip?feeder().pct+'% of normal':'Normal',dip?feeder().pct/100:1,Math.min(x,hit)*4.4,false,dip?'Dimmed':'On');
     const supported=side(hitYet?'Rides through':'Line running','','Voltage at the line','Normal',1,x*4.4,dip);
     return {phase:!hitYet?'Utility normal':dip?'Voltage dip · slowed for viewing':'Utility voltage restored',
       time:!hitYet?'Before the dip':dip?'During the dip':'After the dip',
@@ -262,6 +284,202 @@ window.addEventListener('resize',render);
  };
 }
 
+  function mountRestaurant(root) {
+ root.innerHTML=`<style>
+:host{color-scheme:light;--ink:#173c3c;--pine:#145c51;--muted:#526664;--bg:#f9f8f2;--line:#d5d9cd;--navy:#10393a;--gold:#e3bd76;--red:#9c492f;--soft:#edf0e8;font-family:"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg)}*{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #a76c22;outline-offset:3px}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}.mast{background:#123738;color:white;border-bottom:3px solid #bf9c5c}.mast .wrap{height:43px;display:flex;align-items:center;justify-content:space-between}.brand{font:italic bold 26px Georgia;color:#f2d79d}.brand span,.mast small,.eyebrow,.label{font:700 11px/1.3 "Segoe UI",Arial,sans-serif;letter-spacing:.095em;text-transform:uppercase}.brand span{color:white;vertical-align:4px;letter-spacing:.05em}.mast small{color:#d4dfd6;font-size:10px}
+.scene-page{padding:20px 0 27px}.intro{display:grid;grid-template-columns:1fr 170px;align-items:center;gap:20px;margin-bottom:16px}.eyebrow{margin:0 0 4px;color:#38675b}.intro h2{margin:0;font:500 clamp(30px,4.1vw,51px)/1.08 Georgia,serif;letter-spacing:-.043em}.intro p:last-child{margin:7px 0 0;color:var(--muted);font-size:15px}.photo{height:89px;width:100%;object-fit:cover;object-position:50% 72%;border-radius:7px}
+.board{background:white;border:1px solid #c9d0c7;border-radius:11px;overflow:hidden;box-shadow:0 4px 18px #16372f0a}.tabs{display:flex;background:#edefe6;border-bottom:1px solid var(--line)}.tabs button{flex:1;border:0;border-right:1px solid #d6dace;background:none;min-height:45px;color:#46615b;font-size:15px;font-weight:650}.tabs button:last-child{border-right:0}.tabs [aria-selected=true]{color:#124d40;box-shadow:inset 0 -3px #237362;background:#dfede4}.tabs button:hover{background:#dce7dc}
+.head{padding:16px 21px 11px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px}.head h2{font:500 clamp(23px,2.8vw,33px)/1.15 Georgia,serif;letter-spacing:-.035em;margin:3px 0 0}.sub{font-size:12px;color:#586967;margin:0 0 2px;text-align:right}.status{display:flex;align-items:center;gap:8px}.status:before{content:"";width:8px;height:8px;border-radius:50%;background:#ca9e4f;flex:none}.status strong{font-size:12px;color:#594823}
+.twins{padding:0 20px;display:grid;grid-template-columns:1fr 1fr;gap:13px}.card{border:1px solid #d5d9cd;border-radius:8px;overflow:hidden;background:#fdfdf8}.card.support{border-color:#a5c7b8;background:#f7fbf5}.cardtop{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;gap:8px}.card h3{font:650 16px/1.18 "Segoe UI",Arial,sans-serif;margin:0}.badge{white-space:nowrap;padding:3px 7px;border-radius:3px;background:#e2ece3;color:#245a46;font-size:11px;font-weight:650}.badge.stop{background:#f9ded2;color:#7f351e}.badge.hold{background:#f9edcb;color:#705521}
+.machine{display:block;width:100%;aspect-ratio:3.4;background:#e8ede7}.measure{padding:9px 12px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:5px 10px}.measure span{color:var(--muted);font-size:12px}.measure b{font-feature-settings:"tnum";font-size:17px;font-weight:650;white-space:nowrap}.track{grid-column:1 / -1;background:#dfe5da;height:6px;border-radius:6px;overflow:hidden}.fill{width:100%;height:100%;background:#516c69;transform-origin:left}.support .fill{background:#21765f}.impact{margin:11px 20px 0;padding:10px 13px;border-left:3px solid #c8a565;background:#f5f3e8;line-height:1.4;font-size:14px;min-height:40px}
+.controls{display:flex;gap:13px;align-items:center;padding:13px 20px 15px}.action{border:1px solid #0e4841;background:#18564d;border-radius:5px;color:white;padding:8px 12px;font-weight:650;font-size:13px;min-width:82px}.controls label{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}.controls input{flex:1;min-width:35px;accent-color:var(--pine);cursor:pointer}.clock{white-space:nowrap;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;min-width:6em;text-align:right}.next{border:0;background:transparent;color:#175949;font-size:13px;font-weight:700;padding:8px 0 8px 10px}.ask{display:flex;gap:12px;align-items:center;background:var(--navy);color:#fff;padding:13px 20px}.ask .label{color:#e8cd93;white-space:nowrap}.ask strong{font-weight:550;font-size:15px}.evidence{padding:13px 0 0;display:grid;grid-template-columns:155px 1fr;gap:15px}.evidence .label{color:#665434}.evidence p{line-height:1.45;font-size:12px;color:#52605c;margin:0}.evidence a{color:#215d4e;text-underline-offset:2px}.note{margin:7px 0 0;font-size:11px;color:var(--muted)}
+@media(max-width:820px){.wrap{width:calc(100% - 28px)}.intro{grid-template-columns:1fr 120px}.photo{height:78px}.head{align-items:flex-start;gap:6px}.sub{max-width:150px}.cardtop{align-items:flex-start;flex-direction:column;gap:5px}.card h3{font-size:15px}}
+@media(max-width:560px){.scene-page{padding-top:12px}.wrap{width:calc(100% - 18px)}.intro{display:block;margin:0 2px 12px}.photo{display:none}.intro p:last-child{font-size:13px}.tabs button{font-size:12px}.head{display:block;padding:13px 11px 9px}.sub{text-align:left;max-width:none;font-size:11px;margin:4px 0 0}.twins{padding:0 10px;gap:7px}.cardtop{padding:7px}.badge{white-space:normal;font-size:10px}.card h3{font-size:13px}.machine{aspect-ratio:2.5}.measure{display:flex;flex-wrap:wrap;align-items:center;padding:7px;gap:3px}.measure b{font-size:14px}.measure span{width:100%;font-size:10px}.track{width:100%;height:4px}.impact{margin:9px 10px 0;font-size:12px;padding:8px}.controls{padding:9px 10px;gap:6px;flex-wrap:wrap}.next{font-size:12px}.clock{min-width:0}.action{min-width:57px;padding:7px;font-size:12px}.ask{display:block;padding:9px 11px}.ask strong{display:block;font-size:13px}.evidence{display:block;padding:10px 3px}.evidence p{margin-top:4px}.brand span,.mast small{font-size:9px}}
+.lights{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:5px 12px;background:#eef1e8;color:#394d48;font-size:12px}.lights b{font-weight:650}.lights b:before{content:"";display:inline-block;margin-right:5px;width:8px;height:8px;border-radius:50%;background:#f1d681;border:1px solid #806b38}.lights b[data-mode="Off"]:before{background:#475752;border-color:#475752}.lights b[data-mode="Dimmed"]:before{background:#a59369}@media(max-width:560px){.lights{font-size:10px;padding:5px 6px}.lights b:before{width:6px;height:6px;margin-right:3px}}
+
+.feeder-context{background:#153b37;color:#f4f6ee;padding:12px 17px 10px;font:14px/1.4 "Segoe UI",Arial,sans-serif}
+.feeder-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.feeder-header h3{font:500 22px/1.14 Georgia,serif;margin:0;color:#fff}
+.feeder-header span{font-size:11px;color:#e7d3a3}.feeder-header select{font:inherit;font-size:11px;color:#173c3c;background:#f4f6ee;border:1px solid #cfae70;border-radius:4px;padding:1px 4px;margin-left:2px}
+.feeder-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(160px,1fr);gap:20px;align-items:center;margin-top:3px}
+.network{display:block;width:100%;max-height:103px}.wires{stroke:#83c9b4}.server{stroke:#e7be80}.home-window{fill:#efcf78}
+.node-labels{fill:#e8eee8;font:600 12px "Segoe UI",Arial,sans-serif}
+.factory-view .factory-symbol,.strip-view .strip-symbol,.restaurant-view .restaurant-symbol{stroke:#ffdf83}.factory-view .factory-name,.strip-view .strip-name,.restaurant-view .restaurant-name{fill:#ffdf83}
+.feeder-context[data-mode=dip] .wires{stroke:#c7a56b}.feeder-context[data-mode=dip] .home-window{fill:#9e9271}
+.feeder-context[data-mode=out] .wires,.feeder-context[data-mode=out] .server{stroke:#81958e}
+.feeder-context[data-mode=out] .home-window{fill:#435b53}
+.traces{min-width:0;border-left:1px solid #45645c;padding-left:18px}.traces div{display:flex;justify-content:space-between;gap:6px;align-items:baseline;font-size:12px;color:#f1f4eb}
+.traces b{font-size:11px;color:#e9d59f}.traces svg{display:block;width:100%;height:16px;margin:1px 0 3px;overflow:visible}
+.traces path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}.traces .guide{stroke:#3e5e55;stroke-width:1}
+.load-trace{stroke:#e9bb77}.volt-trace{stroke:#96d6be}.load-dot{fill:#e9bb77}.volt-dot{fill:#96d6be}
+.macro-note{margin:6px 0 0;font-size:12px;color:#e4eae2}.conditions{font-size:12px;color:#486056;line-height:1.45;margin:10px 2px 0}
+.home-reading{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;margin:5px 0 0;font-size:12px;color:#c6d9cf}.home-reading b{color:#fff;border-left:2px solid #cfae70;padding-left:7px}
+@media(max-width:620px){.feeder-layout{grid-template-columns:1fr;gap:2px}.feeder-context{padding:10px}.network{max-height:85px}.traces{padding:0;border:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 15px;column-gap:20px;grid-auto-flow:column}.traces svg{height:13px}.traces div,.traces b{font-size:10px}.feeder-header h3{font-size:20px}.macro-note{font-size:11px}.node-labels{font-size:14px}}
+
+:host{display:block;background:transparent}.wrap{width:100%;margin:0}.scene-page{padding-bottom:0}</style><div class="wrap scene-page restaurant-view"><div class="intro"><div><h2>A battery at a standalone restaurant's main</h2><p>One building on its own lot, one meter, one battery. Watch the same lunch service face each event with and without battery support.</p></div><img class="photo" alt="" hidden></div>
+<section class="board" aria-label="Restaurant comparison"><nav class="tabs" role="tablist" aria-label="Restaurant events">
+<button type="button" role="tab" id="tab-0" aria-controls="event" aria-selected="true">Voltage dip</button><button type="button" role="tab" id="tab-1" aria-controls="event" aria-selected="false" tabindex="-1">Demand peak</button><button type="button" role="tab" id="tab-2" aria-controls="event" aria-selected="false" tabindex="-1">Utility outage</button></nav>
+<div id="event" role="tabpanel" aria-labelledby="tab-0"><section class="feeder-context" aria-label="Illustrative shared feeder">
+  <div class="feeder-header"><h3>At the shared feeder</h3><span>Illustrative network</span></div>
+  <div class="feeder-layout">
+    <svg class="network" viewBox="0 0 510 115" role="img" aria-label="A substation feeds a campus, a factory, a shopping strip, a standalone restaurant and homes on separate service connections.">
+      <g class="wires" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M50 51 H470 M50 51 V35 M150 51 V35 M222 51 V68 M305 51 V68 M390 51 V68 M470 51 V68"/>
+      </g>
+      <g fill="none" stroke="#d1e1d8" stroke-width="2.2" stroke-linejoin="round">
+        <g transform="translate(38 7)"><path d="M0 26h25M3 25l5-18h8l6 18M2 12h20M6 7h12M8 3v4m8-4v4M7 17h12"/></g>
+        <g transform="translate(135 5)"><rect x="0" y="4" width="32" height="23" rx="2"/><path d="M4 10h23M4 16h23M4 22h23" class="server"/></g>
+        <g transform="translate(205 66)" class="factory-symbol"><path d="M1 26V13l10-6v7l10-6v6h4l1-13h6l1 25z"/><path d="M5 20h4m4 0h4m4 0h4"/></g>
+        <g transform="translate(288 67)" class="strip-symbol"><path d="M2 11l3-7h26l3 7zM4 12v13h28V12M9 15v6m7-6v6m6-6v10"/></g>
+        <g transform="translate(378 68)" class="restaurant-symbol"><path d="M1 9l4-7h16l4 7zM3 9v15h20V9M9 24v-7h8v7M6 12h3m6 0h3"/></g>
+        <g transform="translate(452 66)"><path d="M0 14l10-9 10 9m-17-2v14h14V12m3 2 8-7 9 8m-16 0v11h13V13"/><path class="home-window" stroke="none" d="M6 17h5v5H6zm18 1h5v5h-5z"/></g>
+      </g>
+      <g class="node-labels" text-anchor="middle"><text x="50" y="74">Substation</text><text x="150" y="74">Large-load campus</text><text x="222" y="109" class="factory-name">Factory</text><text x="305" y="109" class="strip-name">Shopping strip</text><text x="390" y="109" class="restaurant-name">Restaurant</text><text x="470" y="109">Homes</text></g>
+    </svg>
+    <div class="traces">
+      <div><span>Campus grid draw</span><b id="macroLoad"></b></div>
+      <svg viewBox="0 0 244 22" preserveAspectRatio="none" aria-hidden="true"><path class="guide" d="M0 18H244"/><path id="macroLoadPath" class="load-trace"/><circle id="macroLoadDot" r="2.8" class="load-dot"/></svg>
+      <div><span>Shared feeder voltage</span><b id="macroVolt"></b></div>
+      <svg viewBox="0 0 244 22" preserveAspectRatio="none" aria-hidden="true"><path class="guide" d="M0 18H244"/><path id="macroVoltPath" class="volt-trace"/><circle id="macroVoltDot" r="2.8" class="volt-dot"/></svg>
+    </div>
+  </div>
+  <p class="home-reading">Homes on a separate service <b id="macroHomes"></b></p>
+  <p class="macro-note" id="macroNote"></p>
+</section>
+<div class="controls"><button class="action" id="play" type="button">Pause</button><label for="seek">Event timeline</label><input id="seek" type="range" min="0" max="1000" value="0"><span class="clock" id="clock"></span><button class="next" id="next" type="button">Next event →</button></div><div class="head"><div><div class="status"><strong id="phase" aria-live="polite"></strong></div><h2 id="title"></h2></div><p class="sub">Illustrative event · time compressed</p></div>
+<div class="twins" id="lines"></div><p class="impact" id="impact"></p>
+
+<div class="ask"><span class="label">At your restaurant</span><strong id="question"></strong></div></div></section>
+<p class="conditions">The supported view assumes the battery and its controls can carry the stated load, ride through the dip within equipment tolerances, and supply the site independently during the outage. The traces are illustrative.</p><aside class="evidence"><div class="label">Documented evidence</div><p>ERCOT measured a roughly 50 MW swing at a Texas crypto-mining site’s grid connection. EPRI describes how rapid data-center load changes can cause local flicker. The restaurant outcomes above use example assumptions. <a href="https://pnnldoc.pnnl.gov/main/publications/external/technical_reports/PNNL-39191.pdf#page=14" target="_blank" rel="noopener">Texas field record</a> · <a href="https://www.epri.com/research/products/3002037176" target="_blank" rel="noopener">EPRI study</a></p></aside>
+</div>`;
+ const drawFeeder=bindFeeder(root,()=>render());
+
+const $=id=>root.getElementById(id);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const chapters=[
+  {tab:'Voltage dip',title:'A brief dip can stop lunch service',question:'If the hood fan trips and the register reboots mid-rush, how long before you are serving again?',duration:11000},
+  {tab:'Demand peak',title:'The lunch rush can set a lower metered peak',question:'What time of day sets your highest billed demand?',duration:12500},
+  {tab:'Utility outage',title:'Stored energy keeps the coolers and the register on',question:'How long must refrigeration and the register stay on if the power goes out?',duration:13500}
+];
+const tabs=[...root.querySelectorAll('[role=tab]')];
+const sides=['Without a battery','Battery at the main'].map((name,index)=>{
+  const el=document.createElement('article');el.className='card'+(index?' support':'');
+  el.innerHTML='<div class="cardtop"><h3></h3><span class="badge"></span></div><canvas class="machine" aria-hidden="true"></canvas><div class="lights"><span>Dining room lights</span><b></b></div><div class="measure"><span></span><b></b><div class="track"><div class="fill"></div></div></div>';
+  el.querySelector('h3').textContent=name;$('lines').append(el);
+  return {canvas:el.querySelector('canvas'),badge:el.querySelector('.badge'),lights:el.querySelector('.lights b'),label:el.querySelector('.measure span'),value:el.querySelector('.measure b'),fill:el.querySelector('.fill')};
+});
+let chapter=0,progress=0,playing=false,previous=0,request=0;
+const clamp=n=>Math.max(0,Math.min(1,n));
+function side(badge,tone,label,value,fraction,motion,battery=false,lights='On'){return {badge,tone,label,value,fraction:clamp(fraction),motion,battery,lights};}
+function readEvent(i,x){
+  if(i===0){
+    const hit=timing.dip,recover=timing.recovered,hitYet=x>=hit,dip=hitYet&&x<recover;
+    const baseline=side(hitYet?'Service interrupted':'Serving lunch',hitYet?'stop':'','Voltage at the main',dip?feeder().pct+'% of normal':'Normal',dip?feeder().pct/100:1,Math.min(x,hit)*4.4,false,dip?'Dimmed':'On');
+    const supported=side(hitYet?'Rides through':'Serving lunch','','Voltage at the main','Normal',1,x*4.4,dip);
+    return {phase:!hitYet?'Utility normal':dip?'Voltage dip · slowed for viewing':'Utility voltage restored',
+      time:!hitYet?'Before the dip':dip?'During the dip':'After the dip',
+      impact:!hitYet?'Lunch service is under way in both kitchens: dining room lights, the hood exhaust fan, the walk-in cooler and the register. Watch them when the utility voltage dips.':dip?'In this example the unsupported dining lights dim, the hood-fan drive trips, the walk-in compressor stalls and the register reboots mid-order. At the battery-supported main, everything keeps running.':'Utility voltage is back. The unsupported kitchen has to restart the hood and re-enter orders; the supported kitchen never stopped. Voltage is back to normal in both.' ,sides:[baseline,supported]};
+  }
+  if(i===1){
+    const hit=timing.peak,run=clamp((x-hit)/(1-hit)),active=x>=hit,used=50*run;
+    return {phase:active?(x===1?'Peak hour complete':'Peak demand · battery discharging'):'Before the peak',time:active?Math.round(run*60)+' / 60 min':'Before the peak',
+      impact:active?'The restaurant uses 120 kW in both cases: kitchen, HVAC and refrigeration together. The battery supplies 50 kW, holding grid demand to 70 kW. Stored energy used: '+Math.round(used)+' kWh. Bill savings depend on whether this interval sets the billed peak.':'Mid-afternoon the kitchen idles at 45 kW. The dinner rush is about to put the ovens, the HVAC and the coolers on together.' ,sides:[side('Kitchen running','','Utility meter',active?'120 kW':'45 kW',active?1:.375,x*5.2),side(active?'Sharing the peak':'Kitchen running','','Utility meter',active?'70 kW':'45 kW',active?.58:.375,x*5.2,active)]};
+  }
+  const outageStart=timing.outage,gridReturn=timing.restored,outageMinutes=30,siteKW=60,startingKWh=100;
+  const elapsedMinutes=outageMinutes*clamp((x-outageStart)/(gridReturn-outageStart));
+  const reserve=startingKWh-siteKW*elapsedMinutes/60;
+  const before=x<outageStart,restored=x>=gridReturn,onBackup=!before&&!restored;
+  return {phase:before?'Utility normal':restored?'Grid restored · battery on standby':'Utility outage · restaurant on stored energy',
+    time:before?'Before outage':restored?'30 min · grid restored':Math.floor(elapsedMinutes+.000001)+' min into outage',
+    impact:before?'After the peak dispatch, 100 kWh remains for backup. The example keeps 60 kW of critical load on the battery: the walk-in and reach-in coolers, the register, the dining lights and the hood.':restored?'The grid returns after 30 minutes. The unsupported kitchen relights but has lost half an hour of service and must check the coolers. The supported kitchen kept refrigeration, the register and the lights on, with 70 kWh still in reserve.':'With the utility out, the unsupported kitchen is dark: no register, no hood, coolers warming. The battery-supported kitchen keeps its 60 kW of critical load running.' ,sides:[side(before?'Kitchen running':restored?'Service resuming':'Kitchen dark',before?'':'stop','Utility service',before?'Available':restored?'Restored':'Offline',onBackup?0:1,Math.min(x,outageStart)*5.4,false,onBackup?'Off':'On'),
+      side(before?'Kitchen running':restored?'Back on grid':'On backup',onBackup?'hold':'','Battery reserve',Math.round(reserve)+' kWh',reserve/startingKWh,x*5.4,onBackup)]};
+}
+function drawLine(canvas,data,index){
+  const box=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2),w=Math.round(box.width*dpr),h=Math.round(box.height*dpr);
+  if(!w||!h)return;
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  const g=canvas.getContext('2d');g.setTransform(w/440,0,0,h/132,0,0);
+  const rect=(x,y,a,b,color)=>{g.fillStyle=color;g.fillRect(x,y,a,b);};
+  const path=(points,fill)=>{g.fillStyle=fill;g.beginPath();points.forEach(([x,y],j)=>j?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();};
+  const circle=(x,y,r,color)=>{g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=color;g.fill();};
+  const stroke=(x,y,xx,yy,color,line=1)=>{g.strokeStyle=color;g.lineWidth=line;g.beginPath();g.moveTo(x,y);g.lineTo(xx,yy);g.stroke();};
+  const stopped=data.tone==='stop',phase=reduced.matches?0:data.motion;
+  const lightsOff=data.lights==='Off',dimmed=data.lights==='Dimmed';
+  // Room: dining area left, service counter centre, kitchen right.
+  const bg=g.createLinearGradient(0,0,0,132);bg.addColorStop(0,'#e9e2d2');bg.addColorStop(1,'#d9d0bd');rect(0,0,440,132,bg);
+  rect(0,96,440,36,'#b89c7a');for(let x=0;x<440;x+=22)rect(x,96,1,36,'#a3876a');
+  rect(258,0,182,96,'#dfe6e3');rect(258,0,2,96,'#9fb0ab');
+  // Dining: three tables with pendant lights
+  for(const x of [40,118,196]){
+    stroke(x,0,x,18,'#55605b',1.5);path([[x-9,18],[x+9,18],[x+12,26],[x-12,26]],'#3f4d49');
+    const on=!lightsOff;g.fillStyle=lightsOff?'#6e7a76':dimmed?'#c9b784':'#fff0b3';g.beginPath();g.ellipse(x,26,10,2.2,0,0,Math.PI*2);g.fill();
+    if(on){const beam=g.createLinearGradient(0,26,0,90);beam.addColorStop(0,dimmed?'rgba(255,228,150,.18)':'rgba(255,244,190,.55)');beam.addColorStop(1,'rgba(255,244,190,0)');path([[x-10,26],[x+10,26],[x+34,92],[x-34,92]],beam);}
+    rect(x-22,70,44,5,'#8b6a4a');rect(x-3,75,6,20,'#8b6a4a');rect(x-30,78,8,16,'#5c4a3a');rect(x+22,78,8,16,'#5c4a3a');
+    circle(x-8,68,4,'#f3efe6');circle(x+8,68,4,'#f3efe6');
+  }
+  // Service counter with register
+  rect(214,56,40,40,'#7a5c42');rect(214,56,40,3,'#c7ad8a');
+  rect(224,40,20,16,stopped?'#2b2f33':'#1f4d3f');rect(226,42,16,11,stopped?'#3a3f45':'#7fd3a3');rect(231,56,6,3,'#4a4a4a');
+  if(stopped){rect(227,45,14,2,'#b36b5a');rect(227,49,9,2,'#b36b5a');}
+  // Kitchen: hood with fan, range, walk-in cooler, battery cabinet
+  rect(268,6,104,22,'#8d9a96');rect(268,6,104,3,'#b8c3bf');
+  circle(320,17,7.5,'#5c6c67');for(let b=0;b<3;b++){const a=phase*10+b*2.094;stroke(320,17,320+6*Math.cos(a),17+6*Math.sin(a),stopped?'#9b4a3a':'#dfe8e4',1.6);}
+  rect(268,28,104,10,'#6f7d79');for(let x=276;x<372;x+=14)rect(x,30,8,6,'#a9b7b2');
+  rect(272,60,96,36,'#4a4f55');rect(276,62,88,10,'#2f3338');for(let x=284;x<364;x+=20){circle(x,67,4,stopped?'#555':'#f0a64a');if(!stopped)circle(x,67,2,'#ffd27a');}
+  rect(272,72,96,24,'#60666c');for(let x=280;x<364;x+=22)rect(x,76,16,16,'#3b4046');
+  rect(384,30,48,66,'#c9d4d0');rect(386,32,44,62,'#dde6e2');rect(388,34,40,10,'#9fb0ab');rect(404,60,3,12,'#6e7d78');
+  rect(390,46,14,3,stopped?'#b36b5a':'#5aa37c');g.fillStyle='#4e5c57';g.font='600 7px sans-serif';g.fillText('WALK-IN',392,88);
+  if(index){rect(6,74,22,30,'#365b52');rect(8,76,18,24,'#719181');for(let k=0;k<3;k++)rect(11+k*5,80,3,8,data.battery?'#f9d176':'#a7bdac');g.fillStyle='#365b52';g.font='600 7px sans-serif';g.fillText('MAIN',7,112);}
+  const shade=lightsOff?'rgba(20,37,42,.55)':dimmed?'rgba(26,43,43,.22)':'rgba(26,43,43,.03)';rect(0,0,440,132,shade);
+}
+function render(){
+ if(root.host.hidden)return;
+ drawFeeder(chapter,progress);
+  const state=readEvent(chapter,progress);
+  if($('phase').textContent!==state.phase)$('phase').textContent=state.phase;
+  $('clock').textContent=state.time;$('impact').textContent=state.impact;
+  state.sides.forEach((s,i)=>{const view=sides[i];view.badge.textContent=s.badge;view.badge.className='badge '+s.tone;view.lights.textContent=s.lights;view.lights.dataset.mode=s.lights;view.label.textContent=s.label;view.value.textContent=s.value;view.fill.style.transform='scaleX('+s.fraction+')';drawLine(view.canvas,s,i);});
+  $('seek').value=Math.round(progress*1000);$('seek').setAttribute('aria-valuetext',state.time);
+  $('play').textContent=playing?'Pause':progress>=1?'Replay':'Play';
+}
+function tick(now){
+  if(!playing)return;
+  progress=clamp(progress+(now-previous)/chapters[chapter].duration);previous=now;
+  if(progress>=1)playing=false;render();
+  if(playing)request=requestAnimationFrame(tick);
+}
+function stop(){playing=false;cancelAnimationFrame(request);}
+function start(){stop();if(progress>=1)progress=0;playing=true;previous=performance.now();render();request=requestAnimationFrame(tick);}
+function select(index, autoplay=true){
+  stop();chapter=index;progress=0;
+  tabs.forEach((t,i)=>{t.tabIndex=i===index?0:-1;t.setAttribute('aria-selected',String(i===index));});
+  $('event').setAttribute('aria-labelledby',tabs[index].id);
+  $('title').textContent=chapters[index].title;$('question').textContent=chapters[index].question;
+  $('next').textContent=index===2?'First event ↺':'Next: '+chapters[index+1].tab+' →';render();
+  if(autoplay && !reduced.matches)start();
+}
+$('play').addEventListener('click',()=>{if(playing){stop();render();}else start();});
+$('seek').addEventListener('input',()=>{stop();progress=Number($('seek').value)/1000;render();});
+$('next').addEventListener('click',()=>{select((chapter+1)%3);tabs[chapter].focus();});
+tabs.forEach((tab,i)=>{tab.addEventListener('click',()=>select(i));tab.addEventListener('keydown',e=>{const positions={ArrowLeft:(i+2)%3,ArrowRight:(i+1)%3,Home:0,End:2};if(e.key in positions){e.preventDefault();select(positions[e.key]);tabs[chapter].focus();}});});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();render();}});
+reduced.addEventListener('change',()=>{if(reduced.matches)stop();render();});
+window.addEventListener('resize',render);
+
+ return {
+   pause(){stop();render();},
+   select,
+   snapshot(){return {chapter,progress,playing};},
+   restore(state){
+     select(state.chapter,false);
+     progress=state.progress;
+     if(state.playing && !reduced.matches)start();
+     else render();
+   }
+ };
+}
+
 function mountShoppingStrip(root) {
  root.innerHTML=`<style>
 :host{color-scheme:light;--dark:#193a35;--ink:#162f2c;--muted:#4e655c;--olive:#60715a;--gold:#e5bc7a;--paper:#f6f5ed;--rule:#d8dccc;--green:#145e4c;font-family:"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--paper)}*{box-sizing:border-box}body{margin:0}button,select,input{font:inherit}button,select{cursor:pointer}a{color:var(--green);text-underline-offset:2px}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #bb7d2b;outline-offset:2px}
@@ -279,11 +497,11 @@ function mountShoppingStrip(root) {
 .feeder-context{background:#153b37;color:#f4f6ee;padding:12px 17px 10px;font:14px/1.4 "Segoe UI",Arial,sans-serif}
 .feeder-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .feeder-header h3{font:500 22px/1.14 Georgia,serif;margin:0;color:#fff}
-.feeder-header span{font-size:11px;color:#e7d3a3}
+.feeder-header span{font-size:11px;color:#e7d3a3}.feeder-header select{font:inherit;font-size:11px;color:#173c3c;background:#f4f6ee;border:1px solid #cfae70;border-radius:4px;padding:1px 4px;margin-left:2px}
 .feeder-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(160px,1fr);gap:20px;align-items:center;margin-top:3px}
 .network{display:block;width:100%;max-height:103px}.wires{stroke:#83c9b4}.server{stroke:#e7be80}.home-window{fill:#efcf78}
 .node-labels{fill:#e8eee8;font:600 12px "Segoe UI",Arial,sans-serif}
-.factory-view .factory-symbol,.strip-view .strip-symbol{stroke:#ffdf83}.factory-view .factory-name,.strip-view .strip-name{fill:#ffdf83}
+.factory-view .factory-symbol,.strip-view .strip-symbol,.restaurant-view .restaurant-symbol{stroke:#ffdf83}.factory-view .factory-name,.strip-view .strip-name,.restaurant-view .restaurant-name{fill:#ffdf83}
 .feeder-context[data-mode=dip] .wires{stroke:#c7a56b}.feeder-context[data-mode=dip] .home-window{fill:#9e9271}
 .feeder-context[data-mode=out] .wires,.feeder-context[data-mode=out] .server{stroke:#81958e}
 .feeder-context[data-mode=out] .home-window{fill:#435b53}
@@ -300,18 +518,19 @@ function mountShoppingStrip(root) {
 <section id="event" role="tabpanel" aria-labelledby="tab-0"><section class="feeder-context" aria-label="Illustrative shared feeder">
   <div class="feeder-header"><h3>At the shared feeder</h3><span>Illustrative network</span></div>
   <div class="feeder-layout">
-    <svg class="network" viewBox="0 0 510 115" role="img" aria-label="A substation feeds a campus, a factory, a shopping strip and homes on separate service connections.">
+    <svg class="network" viewBox="0 0 510 115" role="img" aria-label="A substation feeds a campus, a factory, a shopping strip, a standalone restaurant and homes on separate service connections.">
       <g class="wires" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M54 51 H462 M54 51 V35 M155 51 V35 M254 51 V68 M357 51 V68 M462 51 V68"/>
+        <path d="M50 51 H470 M50 51 V35 M150 51 V35 M222 51 V68 M305 51 V68 M390 51 V68 M470 51 V68"/>
       </g>
       <g fill="none" stroke="#d1e1d8" stroke-width="2.2" stroke-linejoin="round">
-        <g transform="translate(42 7)"><path d="M0 26h25M3 25l5-18h8l6 18M2 12h20M6 7h12M8 3v4m8-4v4M7 17h12"/></g>
-        <g transform="translate(140 5)"><rect x="0" y="4" width="32" height="23" rx="2"/><path d="M4 10h23M4 16h23M4 22h23" class="server"/></g>
-        <g transform="translate(237 66)" class="factory-symbol"><path d="M1 26V13l10-6v7l10-6v6h4l1-13h6l1 25z"/><path d="M5 20h4m4 0h4m4 0h4"/></g>
-        <g transform="translate(340 67)" class="strip-symbol"><path d="M2 11l3-7h26l3 7zM4 12v13h28V12M9 15v6m7-6v6m6-6v10"/></g>
-        <g transform="translate(444 66)"><path d="M0 14l10-9 10 9m-17-2v14h14V12m3 2 8-7 9 8m-16 0v11h13V13"/><path class="home-window" stroke="none" d="M6 17h5v5H6zm18 1h5v5h-5z"/></g>
+        <g transform="translate(38 7)"><path d="M0 26h25M3 25l5-18h8l6 18M2 12h20M6 7h12M8 3v4m8-4v4M7 17h12"/></g>
+        <g transform="translate(135 5)"><rect x="0" y="4" width="32" height="23" rx="2"/><path d="M4 10h23M4 16h23M4 22h23" class="server"/></g>
+        <g transform="translate(205 66)" class="factory-symbol"><path d="M1 26V13l10-6v7l10-6v6h4l1-13h6l1 25z"/><path d="M5 20h4m4 0h4m4 0h4"/></g>
+        <g transform="translate(288 67)" class="strip-symbol"><path d="M2 11l3-7h26l3 7zM4 12v13h28V12M9 15v6m7-6v6m6-6v10"/></g>
+        <g transform="translate(378 68)" class="restaurant-symbol"><path d="M1 9l4-7h16l4 7zM3 9v15h20V9M9 24v-7h8v7M6 12h3m6 0h3"/></g>
+        <g transform="translate(452 66)"><path d="M0 14l10-9 10 9m-17-2v14h14V12m3 2 8-7 9 8m-16 0v11h13V13"/><path class="home-window" stroke="none" d="M6 17h5v5H6zm18 1h5v5h-5z"/></g>
       </g>
-      <g class="node-labels" text-anchor="middle"><text x="54" y="74">Substation</text><text x="155" y="74">Large-load campus</text><text x="254" y="109" class="factory-name">Factory</text><text x="357" y="109" class="strip-name">Shopping strip</text><text x="462" y="109">Homes</text></g>
+      <g class="node-labels" text-anchor="middle"><text x="50" y="74">Substation</text><text x="150" y="74">Large-load campus</text><text x="222" y="109" class="factory-name">Factory</text><text x="305" y="109" class="strip-name">Shopping strip</text><text x="390" y="109" class="restaurant-name">Restaurant</text><text x="470" y="109">Homes</text></g>
     </svg>
     <div class="traces">
       <div><span>Campus grid draw</span><b id="macroLoad"></b></div>
@@ -330,7 +549,7 @@ function mountShoppingStrip(root) {
 <div class="ask"><span class="micro">At your property</span><strong id="question"></strong></div></section></section>
 <p class="conditions">The supported view assumes the battery and its controls can carry the stated load, ride through the dip within equipment tolerances, and supply the site independently during the outage. The traces are illustrative.</p><aside class="sources"><span class="micro">Documented evidence</span><p>A Texas field record documents large power swings at a crypto-mining site. EPRI describes how rapidly changing loads can cause local voltage flicker. Tenant responses and meter readings here are illustrative. <a href="https://pnnldoc.pnnl.gov/main/publications/external/technical_reports/PNNL-39191.pdf#page=14" target="_blank" rel="noopener">Texas field record</a> · <a href="https://www.epri.com/research/products/3002037176" target="_blank" rel="noopener">EPRI study</a></p></aside></div>`;
  
- const drawFeeder=bindFeeder(root);
+ const drawFeeder=bindFeeder(root,()=>render());
 
 const $=id=>root.getElementById(id);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -364,7 +583,7 @@ function scenario(i,x){
    return {stage:during?'dip':after?'recover':'normal',phase:during?'Voltage dips · slowed for viewing':after?'Utility voltage restored':'Utility normal',
     clock:during?'During dip':after?'After dip':'Before dip',
     note:during?'The unsupported grocery lights dim, case fans coast down, and two shop devices reset or stop. The supported example holds the main voltage within the depicted equipment’s tolerance.':after?'Utility voltage is back. The grocery controller and clothing checkout still need time to restart. A tripped controller alone does not establish product loss.':'Watch the grocery case fans, checkout displays, espresso pump, kitchen exhaust and clinic reception. The two views represent the same five tenants.',
-    sides:[reading(during?'Selected devices trip':after?'Equipment restarting':'All tenants operating',during?'70%':'100%','Example main voltage',during?.7:1,during?'dim':after?'restart':'normal'),reading(during?'Rides through':'All tenants operating','100%','Example main voltage',1,during?'support':'normal')]};
+    sides:[reading(during?'Selected devices trip':after?'Equipment restarting':'All tenants operating',during?feeder().pct+'%':'100%','Example main voltage',during?feeder().pct/100:1,during?'dim':after?'restart':'normal'),reading(during?'Rides through':'All tenants operating','100%','Example main voltage',1,during?'support':'normal')]};
  }
  if(i===1){
    const active=x>=timing.peak,minutes=60*clamp((x-timing.peak)/(1-timing.peak)),energy=250*minutes/60;
@@ -555,11 +774,13 @@ window.addEventListener('resize',render);
     <div class="switch" role="tablist" aria-labelledby="property-label">
       <button type="button" role="tab" id="choose-factory" aria-controls="factory" aria-selected="true">Factory</button>
       <button type="button" role="tab" id="choose-shopping-strip" aria-controls="shopping-strip" aria-selected="false" tabindex="-1">Shopping strip</button>
+      <button type="button" role="tab" id="choose-restaurant" aria-controls="restaurant" aria-selected="false" tabindex="-1">Standalone restaurant</button>
     </div>
   </div>
   <section class="pane" role="tabpanel" id="factory" aria-labelledby="choose-factory"></section>
-  <section class="pane" role="tabpanel" id="shopping-strip" aria-labelledby="choose-shopping-strip" hidden></section>`;
-  const views = new Map([['factory', mountFactory], ['shopping-strip', mountShoppingStrip]]);
+  <section class="pane" role="tabpanel" id="shopping-strip" aria-labelledby="choose-shopping-strip" hidden></section>
+  <section class="pane" role="tabpanel" id="restaurant" aria-labelledby="choose-restaurant" hidden></section>`;
+  const views = new Map([['factory', mountFactory], ['shopping-strip', mountShoppingStrip], ['restaurant', mountRestaurant]]);
 
   class SiteWalkthroughs extends HTMLElement {
     constructor() {
@@ -572,7 +793,7 @@ window.addEventListener('resize',render);
       buttons.forEach((button, index) => {
         button.addEventListener('click', () => this.show(button.getAttribute('aria-controls')));
         button.addEventListener('keydown', event => {
-          const next = {ArrowLeft: 1-index, ArrowRight: 1-index, Home: 0, End: 1}[event.key];
+          const next = {ArrowLeft: (index+buttons.length-1)%buttons.length, ArrowRight: (index+1)%buttons.length, Home: 0, End: buttons.length-1}[event.key];
           if (next === undefined) return;
           event.preventDefault();
           event.stopPropagation();
@@ -591,6 +812,8 @@ window.addEventListener('resize',render);
     connectedCallback() { this.observer.observe(this); }
     disconnectedCallback() { this.pause(); this.observer.disconnect(); }
     pause() { this.scenes.get(this.property)?.pause(); }
+    setFeeder(level) { setFeederLevel(level); }
+    get feeder() { return feederLevel; }
     show(property = this.property, eventIndex) {
       if (!views.has(property)) return;
       this.firstView = false;
