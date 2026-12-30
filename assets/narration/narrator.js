@@ -36,7 +36,7 @@
   .c4n-btn .ic{font-size:11px}
   .c4n-row{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}
   header .c4n-btn{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.45);margin:8px 0 0}
-  #c4nBar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(920px,calc(100% - 20px));background:#0d2238;color:#fff;border:1px solid #2c4a6b;border-top:3px solid #e2b04a;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:60;display:none;font-family:Inter,system-ui,sans-serif}
+  #c4nBar{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;width:min(760px,calc(100% - 20px));background:#0d2238;color:#fff;border:1px solid #2c4a6b;border-top:3px solid #e2b04a;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:60;display:none;font-family:Inter,system-ui,sans-serif}
   #c4nBar.on{display:block}
   #c4nBar .top{display:flex;align-items:center;gap:10px;padding:8px 12px}
   #c4nBar .top b{font-size:13px;color:#e2b04a;white-space:nowrap}
@@ -45,7 +45,7 @@
   #c4nBar button.pri{background:#e2b04a;color:#0d2238;border-color:#e2b04a}
   #c4nBar input[type=range]{width:160px}
   #c4nBar .time{font-size:11px;color:#c9d3dc;min-width:72px;text-align:right}
-  #c4nTx{display:none;max-height:26vh;overflow:auto;padding:4px 14px 12px;font-size:13.5px;line-height:1.5;color:#c9d3dc;border-top:1px solid #2c4a6b}
+  #c4nTx{display:none;max-height:18vh;overflow:auto;padding:4px 14px 12px;font-size:13.5px;line-height:1.5;color:#c9d3dc;border-top:1px solid #2c4a6b}
   #c4nTx.on{display:block}
   #c4nTx p{margin:6px 0;opacity:.55}
   #c4nTx p.cur{opacity:1;color:#fff}
@@ -83,12 +83,12 @@
     ui.play.addEventListener("click", () => { if (!cur) return; audio.paused ? audio.play().catch(() => {}) : audio.pause(); });
     ui.seek.addEventListener("input", () => { if (audio.duration) audio.currentTime = ui.seek.value / 1000 * audio.duration; });
     bar.querySelector("#c4nAll").addEventListener("click", () => { playAll = true; start(PLACES[page][0][0]); });
-    ui.txBtn.addEventListener("click", () => { const on = !ui.tx.classList.contains("on"); ui.tx.classList.toggle("on", on); ui.txBtn.setAttribute("aria-pressed", on); store.set("c4.summaryVoice.tx", on ? "on" : "off"); });
+    ui.txBtn.addEventListener("click", () => { const on = !ui.tx.classList.contains("on"); ui.tx.classList.toggle("on", on); ui.txBtn.setAttribute("aria-pressed", on); });
     ui.rate.addEventListener("click", () => { const r = audio.playbackRate >= 1.25 ? 1 : audio.playbackRate >= 1 ? 1.25 : 1; audio.playbackRate = r === 1 && audio.playbackRate === 1 ? 1.25 : r; ui.rate.textContent = audio.playbackRate + "×"; });
     bar.querySelector("#c4nClose").addEventListener("click", () => { stop(); bar.classList.remove("on"); });
     pr.querySelector(".go").addEventListener("click", () => { pr.classList.remove("on"); start("01-welcome"); });
     pr.querySelector(".no").addEventListener("click", () => { pr.classList.remove("on"); });
-    if (store.get("c4.summaryVoice.tx", "on") === "on") { ui.tx.classList.add("on"); ui.txBtn.setAttribute("aria-pressed", "true"); }
+    // Transcript is closed by default and only opens when pressed; it is never remembered as open.
 
     audio.addEventListener("timeupdate", () => { if (!audio.duration) return; ui.seek.value = Math.round(audio.currentTime / audio.duration * 1000); ui.time.textContent = fmt(audio.currentTime) + " / " + fmt(audio.duration); highlight(); });
     audio.addEventListener("play", () => { ui.play.textContent = "❚❚"; markButtons(); });
@@ -126,7 +126,7 @@
     const seg = segs.find(s => s.id === id); if (!seg || !enabled()) return;
     cur = seg; audio.src = base + seg.file.replace(/^assets\/narration\//, ""); audio.loop = false;
     ui.ttl.textContent = seg.title; ui.tx.innerHTML = seg.paragraphs.map(p => `<p>${p}</p>`).join("");
-    ui.bar.classList.add("on"); ui.seek.value = 0;
+    ui.bar.classList.add("on"); ui.seek.value = 0; ui.tx.classList.remove("on"); ui.txBtn.setAttribute("aria-pressed", "false");
     const p = audio.play(); p.catch(() => { ui.play.textContent = "▶"; }); return p;
   }
   function stop() { audio.pause(); try { audio.currentTime = 0; } catch (e) {} playAll = false; markButtons(); }
