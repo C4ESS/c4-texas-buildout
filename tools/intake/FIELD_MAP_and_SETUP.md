@@ -24,5 +24,9 @@ Engine rules carried from the thesis rev 11: the primary objective sets the inve
 1. Import `c4_app_intake_workflow.json` into the Studio n8n. Attach the Fastmail SMTP credential (SMTP smtp.fastmail.com:465, app password for projects@) to the four email nodes.
 2. In "Run Studio intake", set the URL of the new dedicated Studio webhook (POST, multipart: `intake` JSON + `interval_file`). Studio should answer with `proposal_docx` and `proposal_pdf` as binary, or call back.
 3. Activate the workflow, copy the **production** webhook URL of "Intake form (webhook)", and paste it into `WEBHOOK_URL` at the top of `intake.html`. Until then the form runs in demo mode and sends nothing.
-4. Retention: set the workflow's binary-data pruning to 90 days (or add a scheduled purge) to honor the consent text.
+4. Retention (90 days, as promised on the form):
+   - Set `INTAKE_STORE` in the n8n environment to a private folder (self-hosted) or swap the store/purge nodes for S3 or Drive nodes. The intake workflow writes each upload under `INTAKE_STORE/<reference>/`.
+   - Import `c4_intake_retention_purge.json` (daily; deletes files older than 90 days and emails a one-line log to projects@).
+   - Also prune n8n execution data so the binary copies inside executions do not outlive the files: `EXECUTIONS_DATA_PRUNE=true`, `EXECUTIONS_DATA_MAX_AGE=2160` (hours = 90 days).
+   - Email copies: the approval email to projects@ carries the interval file as an attachment; either stop attaching it (link to the store instead) or add a Fastmail rule that deletes "Intake C4A-*" messages after 90 days. The proposal itself is kept; only the customer's interval data and documents are purged.
 5. Test with a real Smart Meter Texas CSV end to end before "merge".

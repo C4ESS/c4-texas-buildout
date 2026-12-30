@@ -267,6 +267,24 @@
      "name": "Fastmail SMTP (projects@)"
     }
    }
+  },
+  {
+   "parameters": {
+    "operation": "write",
+    "fileName": "={{$env.INTAKE_STORE}}/{{$json.reference}}/{{$binary.interval_file.fileName}}",
+    "dataPropertyName": "interval_file",
+    "options": {
+     "append": false
+    }
+   },
+   "name": "Store interval file (purged after 90 days)",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    520,
+    120
+   ],
+   "notes": "Writes under $INTAKE_STORE/<reference>/. The retention workflow deletes anything older than 90 days. Add the same node for bill_file and site_docs if they are kept."
   }
  ],
  "connections": {
@@ -286,6 +304,11 @@
     [
      {
       "node": "Data complete?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Store interval file (purged after 90 days)",
       "type": "main",
       "index": 0
      }
