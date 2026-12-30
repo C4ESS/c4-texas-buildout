@@ -170,6 +170,7 @@ function dcCaption(d) {
   $("#dcInfo").textContent = `Selected map cluster · ${d.n}. This scenario assigns it ${n(gw,1)} GW of new load. ${A.rname[d.reg]} is ${status} its modeled regional transmission headroom. The walkthrough below assumes a ${level} feeder for this area (an assumption you can change in the feeder panel, not a measurement); the properties, loads and battery sizes stay the same for every cluster.`;
 }
 function selectDC(d, go) {
+    if (go && window.C4Narrator) C4Narrator.onSelect("cluster");
   sel = d;
   draw();
   if (go) $("#feederSec").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block:"start"});
@@ -257,4 +258,5 @@ selectDC(DC[0],false);loadErcot();setInterval(loadErcot,15*60*1000);
 if(location.search.includes("embed")){document.body.classList.add("embed");document.addEventListener("click",e=>{const a=e.target.closest('a[href="#model"]');if(a){e.preventDefault();parent.postMessage({tab:"model"},"*");}});addEventListener("message",e=>{const k=e.data&&e.data.scen;if(k&&PRESET[k]&&e.data.from!=="map")setScen(k);const c=e.data&&e.data.custom;if(c&&e.data.from!=="map"){["real","byoc","flex","flexrel","adds","built"].forEach(f=>{if(typeof c[f]==="number")S[f]=c[f];});S.scen="custom";document.querySelectorAll("#scen button").forEach(x=>x.setAttribute("aria-pressed",false));draw();}});}
 })();
 </script>
+<script src="assets/narration/narrator.js"></script>
 </body></html>
