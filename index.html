@@ -31,7 +31,7 @@ iframe.on{display:block}
 <script>
 if(window.C4LOGOS)document.getElementById("logo").src=C4LOGOS.header;
 const F={model:document.getElementById("f_model"),map:document.getElementById("f_map"),intake:document.getElementById("f_intake")};let cur="model",scen="base";
-function show(t){const prev=cur;cur=t;if(t==="map"&&!F.map.src)F.map.src="map.html?embed=1";if(t==="intake"&&!F.intake.src)F.intake.src="intake.html?embed=1";for(const k in F)F[k].classList.toggle("on",k===t);document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));if(prev&&prev!==t&&F[prev].contentWindow)F[prev].contentWindow.postMessage({from:"shell",cmd:"narrateStop"},"*");if(prev&&prev!==t)narrateTab(t);}
+function show(t){const prev=cur;cur=t;if(t==="map"&&!F.map.src)F.map.src="map.html?embed=1";if(t==="intake"&&!F.intake.src)F.intake.src="intake.html?embed=1&v="+Date.now();for(const k in F)F[k].classList.toggle("on",k===t);document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));if(prev&&prev!==t&&F[prev].contentWindow)F[prev].contentWindow.postMessage({from:"shell",cmd:"narrateStop"},"*");if(prev&&prev!==t)narrateTab(t);}
 function narrateTab(t){const w=F[t].contentWindow;if(!w)return;const send=()=>w.postMessage({from:"shell",cmd:"narrateTab"},"*");if(F[t].dataset.ready)send();else F[t].addEventListener("load",()=>{F[t].dataset.ready=1;setTimeout(send,400)},{once:true});}
 for(const k in F)F[k].addEventListener("load",()=>{F[k].dataset.ready=1});
 /* App Summary and Use: On/Off is shared with both pages */
