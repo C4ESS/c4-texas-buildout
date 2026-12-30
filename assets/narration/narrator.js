@@ -167,5 +167,5 @@
     if (!embedded || page === "model") setTimeout(() => offerWelcome(false), 600);
   }).catch(() => {});
 
-  window.C4Narrator = { start, stop, setEnabled, enabled, onSelect };
+  window.C4Narrator = { start, stop, setEnabled, enabled, onSelect, get el() { return audio; } };
 })();
