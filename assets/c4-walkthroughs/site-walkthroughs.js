@@ -812,6 +812,9 @@ window.addEventListener('resize',render);
     connectedCallback() { this.observer.observe(this); }
     disconnectedCallback() { this.pause(); this.observer.disconnect(); }
     pause() { this.scenes.get(this.property)?.pause(); }
+    play() { const sc=this.scenes.get(this.property); if(!sc) return; const st=sc.snapshot(); sc.restore({chapter:st.chapter, progress:st.progress>=1?0:st.progress, playing:true}); }
+    seekTo(fraction) { const sc=this.scenes.get(this.property); if(!sc) return; const st=sc.snapshot(); sc.restore({chapter:st.chapter, progress:Math.max(0,Math.min(1,fraction)), playing:false}); }
+    get state() { const sc=this.scenes.get(this.property); return sc ? Object.assign({property:this.property, feeder:feederLevel}, sc.snapshot()) : null; }
     setFeeder(level) { setFeederLevel(level); }
     get feeder() { return feederLevel; }
     show(property = this.property, eventIndex) {
