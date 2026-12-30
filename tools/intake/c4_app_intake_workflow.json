@@ -229,7 +229,7 @@
     "bccEmail": "c4.sonny@att.net",
     "subject": "=Your One-System Battery proposal \u00b7 {{$('Validate & summarize').item.json.project_name}}",
     "emailFormat": "text",
-    "text": "=Attached is the proposal for {{$('Validate & summarize').item.json.project_name}}, prepared in C4 ENERAI Studio from your 12 months of interval data and reviewed by our engineer.\n\nReply to this email with questions or to schedule the one-week power-quality survey.\n\nSonny Arocha \u00b7 C4 Energy Storage \u00b7 Texas Master Electrician \u00b7 TECL #41920",
+    "text": "=Attached is the proposal for {{$('Validate & summarize').item.json.project_name}}, prepared in C4 ENERAI Studio from your 12 months of interval data and reviewed by a licensed professional.\n\nReply to this email with questions or to schedule the one-week power-quality survey.\n\nSonny Arocha \u00b7 C4 Energy Storage \u00b7 Texas Master Electrician \u00b7 TECL #41920",
     "options": {
      "attachments": "proposal_docx,proposal_pdf"
     }
