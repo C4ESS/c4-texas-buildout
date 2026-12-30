@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where the dip numbers come from · C4 feeder voltage-dip study</title>
+<style>
+:root{--navy:#0d2238;--gold:#e2b04a;--ink:#1f2937}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:#f6f7f9;line-height:1.5}
+header{background:var(--navy);color:#fff;padding:22px 20px;border-bottom:4px solid var(--gold)}header h1{margin:0;font-size:1.35rem}header p{margin:6px 0 0;color:#dbe4ec;max-width:70ch}
+main{max-width:860px;margin:0 auto;padding:20px}section{background:#fff;border:1px solid #e3e6ea;border-radius:10px;padding:18px 20px;margin:0 0 16px}h2{margin:0 0 8px;font-size:1.08rem;color:var(--navy)}
+img{max-width:100%;height:auto;display:block;margin:10px auto;border:1px solid #eee;border-radius:6px}.big{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}
+.big div{border:1px solid #e3e6ea;border-radius:8px;padding:12px;text-align:center}.big b{display:block;font-size:1.6rem;color:var(--navy)}.big span{font-size:.85rem;color:#4b5563}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.78rem;font-weight:700;margin-top:6px}.g{background:#dcfce7;color:#166534}.y{background:#fef3c7;color:#92400e}.r{background:#fee2e2;color:#991b1b}
+a.btn{display:inline-block;background:var(--navy);color:#fff;text-decoration:none;padding:9px 14px;border-radius:8px;font-weight:600;margin:6px 8px 0 0}a{color:var(--navy)}ul{padding-left:20px}
+.small{font-size:.86rem;color:#4b5563}@media(max-width:640px){.big{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>Where the dip numbers come from</h1><p>The voltage dips in the property walkthroughs are calibrated by a small power-flow study, so the three grid settings mean something physical. This page explains it in plain terms. Study rev 0, December 2026.</p></header>
+<main>
+<section><h2>The question we asked the model</h2>
+<p>If a data-center campus a couple of miles up the line suddenly steps its draw up by 10 MW, how far does the voltage sag at a factory, a shopping strip, a restaurant and the homes on the same feeder — and what decides how deep it goes?</p>
+<div class="big"><div><b>≈3%</b><span>Stiff grid<br>strong source, or the campus on its own feeder</span><span class="tag g">flicker, nothing trips</span></div><div><b>≈7%</b><span>Typical grid<br>600 MVA source, same 12.47 kV feeder</span><span class="tag y">lights dim, displays reset</span></div><div><b>12–15%</b><span>Weak grid<br>long rural feeder or a source under 300 MVA</span><span class="tag r">drives trip, the line stops</span></div></div>
+<p class="small">A load-step dip is shallow compared with a fault, but it <b>lasts tens of seconds</b> — until the utility’s voltage regulator steps — which is long enough to sit under the trip setting of many drives and controllers.</p></section>
+<section><h2>What decides the depth</h2>
+<p><b>How the campus is connected matters most.</b> On the same feeder as the property, neighbours see 6–9%. On its own feeder from the same substation, 2–4%. On its own 138 kV transformer, under 2%. The utility makes that choice at interconnection.</p>
+<img src="fig1_path.png" alt="Dip at the factory versus source strength for three connection paths">
+<p><b>Step size is nearly linear</b>, and a long rural feeder dips about twice as deep for the same step — on the IEEE test feeder, a 10 MW step mid-feeder could not be carried at all.</p>
+<img src="fig2_step.png" alt="Dip versus campus step size on two feeders"><img src="fig3_8500.png" alt="Dip along the IEEE 8500-node feeder">
+</section>
+<section><h2>What the battery does about it</h2>
+<p>A battery behind the meter cannot lift the utility’s voltage back up for the whole street. What protects the line is the fast transfer described in the C4 one-system sequence of operation: the facility rides on the battery for the 30–90 seconds until the utility regulates, then resynchronises. In the walkthrough, that is the “battery at the main” side of each scene.</p></section>
+<section><h2>How to use it with a customer</h2>
+<ul><li>The <b>MVA</b> number is the available fault level at the service. It is on the fault-current label at the main switchboard (required by NEC 110.24) or in the site’s arc-flash study. Type it into the panel and the walkthrough reads the dip off the study curve.</li>
+<li>If the customer doesn’t have it, use the preset that matches the area, and say so: it is an assumption until measured.</li>
+<li>A week of recorded data at the main (the C4 survey) replaces the assumption with the site’s own numbers.</li></ul></section>
+<section><h2>Method and limits, briefly</h2>
+<p>OpenDSS power flow, balanced three-phase. Pre-step state solved with the substation regulator active; regulators and capacitor controls then frozen; the campus step applied and re-solved. All loads constant-power (the conservative choice). Two models: a representative 12.47 kV feeder (138 kV source, 20 MVA transformer, 795 ACSR trunk, properties 2.5–4.5 miles out) and the public IEEE 8500-node test feeder as a cross-check. Not modelled: motor inrush, inverter dynamics, protection, unbalance, harmonics. Results are directional — right for calibrating an illustration and for a conversation with a utility, not for an interconnection filing.</p>
+<a class="btn" href="Feeder_Voltage_Dip_Study_rev0.pdf">Read the study (PDF)</a> <a class="btn" href="https://github.com/C4ESS/c4-texas-buildout/tree/main/tools">Model scripts on GitHub</a>
+<p class="small">Prepared by C4 Energy Storage with the C4 PM AI Assistant; reviewed by Sonny Arocha. Texas Master Electrician, NABCEP ESIP/PVIP.</p></section>
+</main></body></html>

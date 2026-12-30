@@ -36,7 +36,15 @@ table{width:100%;border-collapse:collapse;font-size:.84rem}th,td{padding:5px 7px
 .present .view>div{min-height:0;overflow:hidden;border-radius:10px}
 footer.brandfoot{background:radial-gradient(90% 140% at 50% 0%,#1a3049 0%,var(--navy) 50%,var(--navy2) 100%);border-top:2px solid var(--gold);color:#c9d3dc;padding:22px 0;margin-top:20px}footer.brandfoot .wrap{display:grid;justify-items:center;gap:8px;text-align:center}footer.brandfoot img{width:300px;max-width:80vw;height:auto;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 70%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 70%,transparent 100%)}footer.brandfoot p{margin:0;font-size:.8rem;color:#93a3b2}
 .links a{display:block;font-size:.84rem;margin:3px 0}
-body.embed header .logo,body.embed header h1{display:none}body.embed header .brandrow{padding-top:14px;padding-bottom:14px}#feederSec{scroll-margin-top:10px}#dcInfo{margin:0 0 14px}
+body.embed header .logo,body.embed header h1{display:none}body.embed header .brandrow{padding-top:14px;padding-bottom:14px}#feederSec{scroll-margin-top:10px}
+.gridbox{border:1px solid #d9dee5;border-left:5px solid var(--gold);border-radius:10px;padding:12px 14px;margin:0 0 14px;background:#fbfaf6}
+.gb-head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:8px}.gb-head b{font-size:1rem;color:#0d2238}
+.gb-row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}.gb-row label{font-size:.86rem;color:#374151;display:flex;gap:6px;align-items:center}
+.gb-row input{width:84px;padding:4px 6px;border:1px solid #c7ccd4;border-radius:6px;font:inherit}.gb-row select{padding:4px 6px;border:1px solid #c7ccd4;border-radius:6px;font:inherit}
+.gb-presets{display:inline-flex;border:1px solid #c7ccd4;border-radius:999px;overflow:hidden}.gb-presets button{border:0;background:#fff;padding:5px 12px;font:600 .84rem Inter,system-ui,sans-serif;color:#0d2238;cursor:pointer}.gb-presets button[aria-pressed="true"]{background:#0d2238;color:#fff}
+.gb-result{margin:10px 0 4px;font-size:.95rem;color:#0d2238}.gb-result b{font-size:1.15rem}.gb-result .sev{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;font-size:.78rem;font-weight:700}
+.sev-flicker{background:#dcfce7;color:#166534}.sev-dim{background:#fef3c7;color:#92400e}.sev-trip{background:#fee2e2;color:#991b1b}
+.gb-note a{color:#0d2238;font-weight:600}#dcInfo{margin:0 0 14px}
 .present .stage{grid-template-rows:minmax(0,1fr) auto}
 .present .view{display:block;height:auto;min-height:0;padding:56px 12px 8px}
 .present .view>[hidden]{display:none}
@@ -66,6 +74,16 @@ body.embed header .logo,body.embed header h1{display:none}body.embed header .bra
 <section class="panel" id="feederSec" aria-labelledby="propertyHeading">
 <div class="ph"><h2 id="propertyHeading">From the feeder to the property</h2></div>
 <p id="dcInfo" class="small"></p>
+<div class="gridbox" id="gridBox" aria-labelledby="gridHeading">
+  <div class="gb-head"><b id="gridHeading">How stiff is the grid here?</b><span class="small">Sets how deep the example dip is. Pick a preset, or type the number from the customer’s switchboard label.</span></div>
+  <div class="gb-row">
+    <div class="gb-presets" role="group" aria-label="Grid presets"><button type="button" data-preset="weak">Weak</button><button type="button" data-preset="typical" aria-pressed="true">Typical</button><button type="button" data-preset="stiff">Stiff</button></div>
+    <label>Grid strength at the substation <input id="gbMva" type="number" min="150" max="4000" step="10" value="600"> MVA</label>
+    <label>Campus connection <select id="gbPath"><option value="shared">Same feeder as the property</option><option value="own-feeder">Its own feeder, same substation</option><option value="own-sub">Its own 138 kV transformer</option></select></label>
+  </div>
+  <p class="gb-result" id="gbResult"></p>
+  <p class="small gb-note">Example case: a 10 MW data-center step 2–3 miles upstream. Depths come from the <a href="study/" target="_blank" rel="noopener">C4 feeder voltage-dip study</a> (power-flow runs), not from a measurement at this site. “MVA” is the available fault level — the number on the fault-current label at the main switchboard, or in the site’s arc-flash study.</p>
+</div>
 <c4-site-walkthroughs id="siteWalkthrough"></c4-site-walkthroughs>
 </section>
 
@@ -162,14 +180,43 @@ async function loadErcot(){let d=null;for(const u of (location.host.endsWith("ne
 document.addEventListener("click",e=>{const b=e.target.closest("#scen button");if(b){Object.assign(S,PRESET[b.dataset.s]);S.scen=b.dataset.s;document.querySelectorAll("#scen button").forEach(x=>x.setAttribute("aria-pressed",x===b));draw();if(location.search.includes("embed")&&parent!==window)parent.postMessage({scen:b.dataset.s,from:"map"},"*");}
  if(e.target.id==="kvBtn"){S.kv=!S.kv;e.target.setAttribute("aria-pressed",S.kv);draw();}
  if(e.target.id==="flowBtn"){S.flow=!S.flow;e.target.setAttribute("aria-pressed",S.flow);draw();}});
+/* Grid stiffness control: reads the dip table produced by the feeder study and drives the walkthrough. */
+const GridBox = (() => {
+  const PRESET = {weak:{mva:180,path:"shared"}, typical:{mva:600,path:"shared"}, stiff:{mva:1000,path:"own-feeder"}};
+  let table = null, mva = 600, path = "shared";
+  const wt = () => $("#siteWalkthrough");
+  function interp(rows, m) {
+    rows = rows.filter(r => r.ok); m = Math.max(rows[0].mva, Math.min(rows[rows.length-1].mva, m));
+    for (let i = 1; i < rows.length; i++) if (m <= rows[i].mva) { const a = rows[i-1], b = rows[i], t = (Math.log(m)-Math.log(a.mva))/(Math.log(b.mva)-Math.log(a.mva)); return a.factory + t*(b.factory-a.factory); }
+    return rows[rows.length-1].factory;
+  }
+  const word = dip => dip >= 10 ? "weak" : dip >= 5 ? "typical" : "stiff";
+  const meaning = {trip:"drives trip, the line stops", dim:"lights dim, displays reset, drives ride through", flicker:"a flicker, nothing trips"};
+  function apply(fromCluster) {
+    if (!table) return {dip:7, word:"typical"};
+    const dip = Math.round(interp(table.paths[path], mva)*10)/10, w = word(dip), sevName = dip >= 10 ? "trip" : dip >= 5 ? "dim" : "flicker";
+    const el = wt(); if (el && el.setDip) el.setDip(dip);
+    $("#gbMva").value = mva; $("#gbPath").value = path;
+    document.querySelectorAll(".gb-presets button").forEach(b => { const p = PRESET[b.dataset.preset]; b.setAttribute("aria-pressed", String(p.mva === mva && p.path === path)); });
+    $("#gbResult").innerHTML = `Expected dip at the property: <b>${dip}%</b> <span class="sev sev-${sevName}">${w} grid · ${meaning[sevName]}</span>`;
+    return {dip, word:w};
+  }
+  function init() {
+    fetch("assets/c4-walkthroughs/dip-table.json", {cache:"no-cache"}).then(r => r.json()).then(t => { table = t; apply(); }).catch(() => {});
+    document.querySelectorAll(".gb-presets button").forEach(b => b.addEventListener("click", () => { const p = PRESET[b.dataset.preset]; mva = p.mva; path = p.path; apply(); }));
+    $("#gbMva").addEventListener("change", () => { mva = Math.max(150, Math.min(4000, Number($("#gbMva").value) || 600)); apply(); });
+    $("#gbPath").addEventListener("change", () => { path = $("#gbPath").value; apply(); });
+  }
+  return { init, setMva(m, fromCluster) { mva = Math.max(150, Math.min(4000, m)); if (fromCluster) path = "shared"; return apply(fromCluster); }, get state() { return {mva, path}; } };
+})();
+GridBox.init();
 function dcCaption(d) {
   const region = R.REG[d.reg];
   const total = DC.filter(cluster => cluster.reg === d.reg).reduce((sum, cluster) => sum + cluster.f, 0);
   const gw = region.newL * d.f / total;
   const status = region.sig ? "over" : region.near ? "near" : "within";
-  const level = d.ssc >= 400 ? "strong" : d.ssc >= 200 ? "typical" : "weak";
-  const wt = $("#siteWalkthrough"); if (wt && wt.setFeeder) wt.setFeeder(level);
-  $("#dcInfo").textContent = `Selected map cluster · ${d.n}. This scenario assigns it ${n(gw,1)} GW of new load. ${A.rname[d.reg]} is ${status} its modeled regional transmission headroom. The walkthrough below assumes a ${level} feeder for this area (an assumption you can change in the feeder panel, not a measurement); the properties, loads and battery sizes stay the same for every cluster.`;
+  const g = GridBox.setMva(d.ssc, true);
+  $("#dcInfo").textContent = `Selected map cluster · ${d.n}. This scenario assigns it ${n(gw,1)} GW of new load. ${A.rname[d.reg]} is ${status} its modeled regional transmission headroom. The walkthrough below assumes a ${g.word} grid here (about a ${g.dip}% dip for the example step, from an assumed ${d.ssc} MVA source) — change it in the panel below; the properties, loads and battery sizes stay the same for every cluster.`;
 }
 function selectDC(d, go) {
     if (go && window.C4Narrator) C4Narrator.onSelect("cluster");
@@ -255,7 +302,8 @@ document.addEventListener("keydown",event=>{
   if(["ArrowRight"," ","ArrowLeft"].includes(event.key)){event.preventDefault();nextSlide(event.key==="ArrowLeft"?-1:1);}
 });
 
-$("#src").innerHTML=[["ERCOT Data Center State and Community Impact Report, Dec 10, 2026 (requested demand by region, on-site generation, ride-through)","https://www.ercot.com/files/docs/2026/12/10/ERCOT-Data-Center-State-and-Community-Impact-Report-2026-.pdf"],["ERCOT 2025 Report on Existing and Potential Electric System Constraints and Needs (interfaces, 765 kV projects, Euclid-Hillje)","https://www.ercot.com/files/docs/2025/12/23/2025-Report-on-Existing-and-Potential-Electric-System-Constraints-and-Needs.pdf"],["ERCOT Batch Zero verification, Dec 17, 2026","https://www.ercot.com/files/docs/2026/12/17/ERCOT_Batch_Zero_Verification_PUC_OM_2026-12-17.pdf"],["Sierra Club: Texas' $33 billion transmission plan (765 kV corridors)","https://www.sierraclub.org/texas/blog/2026/06/texas-transmission-series-part-2-texas-33-billion-transmission-plan"],["Companion tab: ERCOT-wide impact model (rates, reliability, BTM battery case)","#model"]].map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join("")+`<p class="small">Each walkthrough links to the Texas field record and the EPRI study. The campus, feeder traces, customer responses and battery dispatch are illustrative. City positions are geographic; 345 kV lines are schematic; 765 kV corridors connect ERCOT's published endpoints and are not routed alignments.</p>`;
+$("#src").innerHTML=[["ERCOT Data Center State and Community Impact Report, Dec 10, 2026 (requested demand by region, on-site generation, ride-through)","https://www.ercot.com/files/docs/2026/12/10/ERCOT-Data-Center-State-and-Community-Impact-Report-2026-.pdf"],["ERCOT 2025 Report on Existing and Potential Electric System Constraints and Needs (interfaces, 765 kV projects, Euclid-Hillje)","https://www.ercot.com/files/docs/2025/12/23/2025-Report-on-Existing-and-Potential-Electric-System-Constraints-and-Needs.pdf"],["ERCOT Batch Zero verification, Dec 17, 2026","https://www.ercot.com/files/docs/2026/12/17/ERCOT_Batch_Zero_Verification_PUC_OM_2026-12-17.pdf"],["Sierra Club: Texas' $33 billion transmission plan (765 kV corridors)","https://www.sierraclub.org/texas/blog/2026/06/texas-transmission-series-part-2-texas-33-billion-transmission-plan"],["Feeder voltage-dip study, rev 0 — power-flow runs on a representative 12.47 kV feeder and the IEEE 8500-node test feeder (OpenDSS); source of the dip depths in the walkthrough","study/"],
+["Companion tab: ERCOT-wide impact model (rates, reliability, BTM battery case)","#model"]].map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join("")+`<p class="small">Each walkthrough links to the Texas field record and the EPRI study. The campus, feeder traces, customer responses and battery dispatch are illustrative. City positions are geographic; 345 kV lines are schematic; 765 kV corridors connect ERCOT's published endpoints and are not routed alignments.</p>`;
 selectDC(DC[0],false);loadErcot();setInterval(loadErcot,15*60*1000);
 if(location.search.includes("embed")){document.body.classList.add("embed");document.addEventListener("click",e=>{const a=e.target.closest('a[href="#model"]');if(a){e.preventDefault();parent.postMessage({tab:"model"},"*");}});addEventListener("message",e=>{const k=e.data&&e.data.scen;if(k&&PRESET[k]&&e.data.from!=="map")setScen(k);const c=e.data&&e.data.custom;if(c&&e.data.from!=="map"){["real","byoc","flex","flexrel","adds","built"].forEach(f=>{if(typeof c[f]==="number")S[f]=c[f];});S.scen="custom";document.querySelectorAll("#scen button").forEach(x=>x.setAttribute("aria-pressed",false));draw();}});}
 })();

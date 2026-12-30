@@ -1,0 +1,348 @@
+{
+"step_mw": 10,
+"source": "C4 feeder voltage-dip study rev 0 (OpenDSS, representative 12.47 kV feeder, 20 MVA substation transformer, factory 2.5 mi from the substation)",
+"paths": {
+"shared": [
+{
+"mva": 100,
+"factory": 42.38,
+"strip": 42.57,
+"restaurant": 42.67,
+"homes": 43.21,
+"ok": false
+},
+{
+"mva": 150,
+"factory": 14.64,
+"strip": 14.72,
+"restaurant": 14.78,
+"homes": 15.11,
+"ok": true
+},
+{
+"mva": 200,
+"factory": 11.42,
+"strip": 11.48,
+"restaurant": 11.52,
+"homes": 11.77,
+"ok": true
+},
+{
+"mva": 250,
+"factory": 9.92,
+"strip": 9.97,
+"restaurant": 10.01,
+"homes": 10.22,
+"ok": true
+},
+{
+"mva": 300,
+"factory": 9.05,
+"strip": 9.1,
+"restaurant": 9.14,
+"homes": 9.33,
+"ok": true
+},
+{
+"mva": 400,
+"factory": 8.08,
+"strip": 8.12,
+"restaurant": 8.15,
+"homes": 8.32,
+"ok": true
+},
+{
+"mva": 500,
+"factory": 7.53,
+"strip": 7.57,
+"restaurant": 7.6,
+"homes": 7.75,
+"ok": true
+},
+{
+"mva": 600,
+"factory": 7.22,
+"strip": 7.25,
+"restaurant": 7.28,
+"homes": 7.43,
+"ok": true
+},
+{
+"mva": 800,
+"factory": 6.8,
+"strip": 6.83,
+"restaurant": 6.86,
+"homes": 7.0,
+"ok": true
+},
+{
+"mva": 1000,
+"factory": 6.56,
+"strip": 6.59,
+"restaurant": 6.62,
+"homes": 6.75,
+"ok": true
+},
+{
+"mva": 1500,
+"factory": 6.29,
+"strip": 6.32,
+"restaurant": 6.34,
+"homes": 6.47,
+"ok": true
+},
+{
+"mva": 2000,
+"factory": 6.14,
+"strip": 6.17,
+"restaurant": 6.19,
+"homes": 6.32,
+"ok": true
+},
+{
+"mva": 3000,
+"factory": 5.99,
+"strip": 6.02,
+"restaurant": 6.04,
+"homes": 6.17,
+"ok": true
+},
+{
+"mva": 4000,
+"factory": 5.92,
+"strip": 5.95,
+"restaurant": 5.97,
+"homes": 6.09,
+"ok": true
+}
+],
+"own-feeder": [
+{
+"mva": 100,
+"factory": 13.08,
+"strip": 13.15,
+"restaurant": 13.2,
+"homes": 13.49,
+"ok": true
+},
+{
+"mva": 150,
+"factory": 7.28,
+"strip": 7.31,
+"restaurant": 7.34,
+"homes": 7.49,
+"ok": true
+},
+{
+"mva": 200,
+"factory": 5.39,
+"strip": 5.42,
+"restaurant": 5.44,
+"homes": 5.55,
+"ok": true
+},
+{
+"mva": 250,
+"factory": 4.45,
+"strip": 4.47,
+"restaurant": 4.49,
+"homes": 4.58,
+"ok": true
+},
+{
+"mva": 300,
+"factory": 3.9,
+"strip": 3.92,
+"restaurant": 3.93,
+"homes": 4.01,
+"ok": true
+},
+{
+"mva": 400,
+"factory": 3.26,
+"strip": 3.27,
+"restaurant": 3.28,
+"homes": 3.35,
+"ok": true
+},
+{
+"mva": 500,
+"factory": 2.9,
+"strip": 2.91,
+"restaurant": 2.92,
+"homes": 2.98,
+"ok": true
+},
+{
+"mva": 600,
+"factory": 2.67,
+"strip": 2.69,
+"restaurant": 2.7,
+"homes": 2.75,
+"ok": true
+},
+{
+"mva": 800,
+"factory": 2.41,
+"strip": 2.42,
+"restaurant": 2.43,
+"homes": 2.47,
+"ok": true
+},
+{
+"mva": 1000,
+"factory": 2.25,
+"strip": 2.26,
+"restaurant": 2.27,
+"homes": 2.32,
+"ok": true
+},
+{
+"mva": 1500,
+"factory": 2.05,
+"strip": 2.06,
+"restaurant": 2.07,
+"homes": 2.1,
+"ok": true
+},
+{
+"mva": 2000,
+"factory": 1.95,
+"strip": 1.96,
+"restaurant": 1.97,
+"homes": 2.01,
+"ok": true
+},
+{
+"mva": 3000,
+"factory": 1.86,
+"strip": 1.87,
+"restaurant": 1.87,
+"homes": 1.91,
+"ok": true
+},
+{
+"mva": 4000,
+"factory": 1.81,
+"strip": 1.82,
+"restaurant": 1.83,
+"homes": 1.86,
+"ok": true
+}
+],
+"own-sub": [
+{
+"mva": 100,
+"factory": 7.54,
+"strip": 7.57,
+"restaurant": 7.6,
+"homes": 7.76,
+"ok": true
+},
+{
+"mva": 150,
+"factory": 3.89,
+"strip": 3.91,
+"restaurant": 3.93,
+"homes": 4.0,
+"ok": true
+},
+{
+"mva": 200,
+"factory": 2.62,
+"strip": 2.63,
+"restaurant": 2.64,
+"homes": 2.69,
+"ok": true
+},
+{
+"mva": 250,
+"factory": 1.96,
+"strip": 1.97,
+"restaurant": 1.98,
+"homes": 2.02,
+"ok": true
+},
+{
+"mva": 300,
+"factory": 1.57,
+"strip": 1.57,
+"restaurant": 1.58,
+"homes": 1.61,
+"ok": true
+},
+{
+"mva": 400,
+"factory": 1.11,
+"strip": 1.12,
+"restaurant": 1.12,
+"homes": 1.14,
+"ok": true
+},
+{
+"mva": 500,
+"factory": 0.87,
+"strip": 0.87,
+"restaurant": 0.87,
+"homes": 0.89,
+"ok": true
+},
+{
+"mva": 600,
+"factory": 0.71,
+"strip": 0.71,
+"restaurant": 0.71,
+"homes": 0.73,
+"ok": true
+},
+{
+"mva": 800,
+"factory": 0.52,
+"strip": 0.52,
+"restaurant": 0.52,
+"homes": 0.53,
+"ok": true
+},
+{
+"mva": 1000,
+"factory": 0.41,
+"strip": 0.41,
+"restaurant": 0.41,
+"homes": 0.42,
+"ok": true
+},
+{
+"mva": 1500,
+"factory": 0.27,
+"strip": 0.27,
+"restaurant": 0.27,
+"homes": 0.27,
+"ok": true
+},
+{
+"mva": 2000,
+"factory": 0.2,
+"strip": 0.2,
+"restaurant": 0.2,
+"homes": 0.2,
+"ok": true
+},
+{
+"mva": 3000,
+"factory": 0.13,
+"strip": 0.13,
+"restaurant": 0.13,
+"homes": 0.13,
+"ok": true
+},
+{
+"mva": 4000,
+"factory": 0.1,
+"strip": 0.1,
+"restaurant": 0.1,
+"homes": 0.1,
+"ok": true
+}
+]
+}
+}
