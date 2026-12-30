@@ -79,7 +79,7 @@ body.embed header .logo,body.embed header h1{display:none}body.embed header .bra
 <div class="scroll"><table><thead><tr><th>Region</th><th class="r">New load</th><th class="r">Self-supplied</th><th class="r">Grid-served</th><th class="r">Headroom 2030</th><th class="r">Gap</th><th>Baseline volatility</th><th>Finding</th><th>Mechanism</th></tr></thead><tbody id="regt"></tbody></table></div>
 <p class="small">Headroom = today's spare import capability plus new capability scaled by the share of the 765 kV plan in rates. A region is flagged as significant when its new grid-served load exceeds headroom by more than 1 GW, and as near the limit when it is within 1 GW of it or uses more than 80% of it. The baseline column is the region's condition before any new load; the finding combines the two, so a volatile region can still show little added stress when the buildout largely passes it by. When North exceeds its headroom, 30% of the excess is charged against Houston's import headroom, because both draw on the North-Houston interface. Transmission <i>rates</i> do not depend on where the load sits (ERCOT socializes them statewide); congestion, zonal prices and local outage exposure do.</p></section>
 
-<section class="panel" style="border-left:5px solid var(--gold)"><div class="ph"><h2>3. Is there a play for C&amp;I behind-the-meter batteries?</h2><span class="pill p-gold">BTM C&amp;I</span></div>
+<section class="panel" id="playSec" style="border-left:5px solid var(--gold)"><div class="ph"><h2>3. Is there a play for C&amp;I behind-the-meter batteries?</h2><span class="pill p-gold">BTM C&amp;I</span></div>
 <div class="grid2"><div>
 <p>Take a typical mid-size commercial or industrial site in Oncor territory with a <b>500 kW / 1,000 kWh</b> battery. Its savings come from four places; the model adds them up for today and for the 2030 scenario, then works out a simple payback.</p>
 <div class="scroll"><table><thead><tr><th>Value stream</th><th class="r">Today $/yr</th><th class="r">2030 $/yr</th><th>What drives it</th></tr></thead><tbody id="stack"></tbody></table></div>
@@ -260,4 +260,5 @@ controls();render();
 })();
 </script>
 
+<script src="assets/narration/narrator.js"></script>
 </body></html>

@@ -9,16 +9,20 @@ header{background:var(--navy);color:#fff;border-bottom:3px solid var(--gold);fle
 .bar{max-width:1280px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .logo{height:64px;width:auto;border-radius:8px}
 h1{font-size:1.05rem;margin:0;font-weight:700;line-height:1.3}h1 span{color:var(--gold);font-weight:600}
-.tabs{display:flex;gap:6px;margin-left:auto}
+.voice{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:.82rem;color:#dbe4ec;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 12px}
+.voice span{color:var(--gold);font-weight:600}
+.voice label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.tabs{display:flex;gap:6px}
 .tabs button{background:rgba(255,255,255,.08);color:#dbe4ec;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
 .tabs button[aria-selected="true"]{background:var(--gold);color:var(--navy);border-color:var(--gold)}
 main{flex:1 1 auto;min-height:0;position:relative}
 iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;display:none}
 iframe.on{display:block}
 .note{background:#e9eef3;color:#4a5a6a;font-size:.8rem;padding:4px 18px;text-align:center;flex:0 0 auto}
-@media(max-width:700px){.bar{padding:8px 10px;gap:10px}.logo{height:44px}h1{font-size:.92rem}h1 span{display:block;font-size:.8rem}.tabs{margin-left:0;width:100%}.tabs button{flex:1;padding:9px 8px;font-size:.9rem}.note{font-size:.72rem;padding:4px 8px}}
+@media(max-width:700px){.voice{margin-left:0;width:100%;justify-content:center}.bar{padding:8px 10px;gap:10px}.logo{height:44px}h1{font-size:.92rem}h1 span{display:block;font-size:.8rem}.tabs{margin-left:0;width:100%}.tabs button{flex:1;padding:9px 8px;font-size:.9rem}.note{font-size:.72rem;padding:4px 8px}}
 </style></head><body>
 <header><div class="bar"><img class="logo" id="logo" alt="C4 Energy Storage"><h1>The Texas data-center buildout <span>· impact model, grid map and property walkthroughs</span></h1>
+<div class="voice" role="radiogroup" aria-label="App Summary and Use"><span>App Summary and Use</span><label><input type="radio" name="voice" value="on" checked> On</label><label><input type="radio" name="voice" value="off"> Off</label></div>
 <div class="tabs" role="tablist"><button role="tab" data-t="model" aria-selected="true">Impact model</button><button role="tab" data-t="map" aria-selected="false">Grid map &amp; property walkthroughs</button></div></div></header>
 <main><iframe id="f_model" class="on" src="model.html?embed=1" title="ERCOT-wide impact model"></iframe><iframe id="f_map" title="Grid map and property walkthroughs" allow="fullscreen" allowfullscreen></iframe></main>
 <div class="note">The scenario you pick in either tab carries over to the other. Prepared by C4 Energy Storage; model values are representative, not measurements.</div>
@@ -26,10 +30,15 @@ iframe.on{display:block}
 <script>
 if(window.C4LOGOS)document.getElementById("logo").src=C4LOGOS.header;
 const F={model:document.getElementById("f_model"),map:document.getElementById("f_map")};let cur="model",scen="base";
-function show(t){cur=t;if(t==="map"&&!F.map.src)F.map.src="map.html?embed=1";for(const k in F)F[k].classList.toggle("on",k===t);document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));}
+function show(t){const prev=cur;cur=t;if(t==="map"&&!F.map.src)F.map.src="map.html?embed=1";for(const k in F)F[k].classList.toggle("on",k===t);document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));if(prev&&prev!==t&&F[prev].contentWindow)F[prev].contentWindow.postMessage({from:"shell",cmd:"narrateStop"},"*");if(prev&&prev!==t)narrateTab(t);}
+function narrateTab(t){const w=F[t].contentWindow;if(!w)return;const send=()=>w.postMessage({from:"shell",cmd:"narrateTab"},"*");if(F[t].dataset.ready)send();else F[t].addEventListener("load",()=>{F[t].dataset.ready=1;setTimeout(send,400)},{once:true});}
+for(const k in F)F[k].addEventListener("load",()=>{F[k].dataset.ready=1});
+/* App Summary and Use: On/Off is shared with both pages */
+let voice=(()=>{try{return localStorage.getItem("c4.summaryVoice")||"on"}catch(e){return "on"}})();
+document.querySelectorAll(".voice input").forEach(r=>{r.checked=r.value===voice;r.addEventListener("change",()=>{if(!r.checked)return;voice=r.value;try{localStorage.setItem("c4.summaryVoice",voice)}catch(e){}for(const k in F)if(F[k].contentWindow&&F[k].src)F[k].contentWindow.postMessage({from:"shell",narration:voice},"*");});});
 document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.t)));
 let custom=null;
-addEventListener("message",e=>{const d=e.data||{};if(d.tab&&F[d.tab])show(d.tab);if(d.scen){scen=d.scen;custom=null;for(const k in F)if(F[k].contentWindow&&F[k].src&&F[k].contentWindow!==e.source)F[k].contentWindow.postMessage({scen,from:"shell"},"*");}if(d.custom){custom=d.custom;for(const k in F)if(F[k].contentWindow&&F[k].src&&F[k].contentWindow!==e.source)F[k].contentWindow.postMessage({custom,from:"shell"},"*");}});
+addEventListener("message",e=>{const d=e.data||{};if(d.narration==="on"||d.narration==="off"){voice=d.narration;document.querySelectorAll(".voice input").forEach(r=>r.checked=r.value===voice);for(const k in F)if(F[k].contentWindow&&F[k].src&&F[k].contentWindow!==e.source)F[k].contentWindow.postMessage({from:"shell",narration:voice},"*");}if(d.tab&&F[d.tab])show(d.tab);if(d.scen){scen=d.scen;custom=null;for(const k in F)if(F[k].contentWindow&&F[k].src&&F[k].contentWindow!==e.source)F[k].contentWindow.postMessage({scen,from:"shell"},"*");}if(d.custom){custom=d.custom;for(const k in F)if(F[k].contentWindow&&F[k].src&&F[k].contentWindow!==e.source)F[k].contentWindow.postMessage({custom,from:"shell"},"*");}});
 for(const k in F)F[k].addEventListener("load",()=>{if(!F[k].contentWindow)return;if(custom)F[k].contentWindow.postMessage({custom,from:"shell"},"*");else if(scen!=="base")F[k].contentWindow.postMessage({scen,from:"shell"},"*");});
 
 </script></body></html>
