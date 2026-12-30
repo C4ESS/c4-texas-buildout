@@ -1,0 +1,85 @@
+{
+ "name": "C4 intake \u00b7 90-day data retention purge",
+ "nodes": [
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "hours",
+       "hoursInterval": 24
+      }
+     ]
+    }
+   },
+   "name": "Every day",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "command": "=find \"$INTAKE_STORE\" -type f -mtime +90 -print -delete 2>/dev/null; echo \"purge done $(date -u +%FT%TZ)\""
+   },
+   "name": "Delete files older than 90 days",
+   "type": "n8n-nodes-base.executeCommand",
+   "typeVersion": 1,
+   "position": [
+    260,
+    300
+   ],
+   "notes": "INTAKE_STORE = the folder where the intake workflow saves interval files, bills and site docs (one subfolder per reference). For S3 / Drive storage replace this node with the provider's list+delete nodes filtered on lastModified < now-90d."
+  },
+  {
+   "parameters": {
+    "fromEmail": "projects@c4eneraistudio.com",
+    "toEmail": "projects@c4eneraistudio.com",
+    "subject": "=Intake data retention purge \u00b7 {{$now.toFormat('yyyy-LL-dd')}}",
+    "emailFormat": "text",
+    "text": "={{$json.stdout}}"
+   },
+   "name": "Log to projects@",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    520,
+    300
+   ],
+   "credentials": {
+    "smtp": {
+     "name": "Fastmail SMTP (projects@)"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Every day": {
+   "main": [
+    [
+     {
+      "node": "Delete files older than 90 days",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Delete files older than 90 days": {
+   "main": [
+    [
+     {
+      "node": "Log to projects@",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

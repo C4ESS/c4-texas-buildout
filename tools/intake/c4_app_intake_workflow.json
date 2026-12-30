@@ -1,0 +1,429 @@
+{
+ "name": "C4 app intake \u2192 approve \u2192 Studio \u2192 review \u2192 send",
+ "nodes": [
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "c4-app-intake",
+    "responseMode": "onReceived",
+    "options": {
+     "rawBody": false,
+     "binaryPropertyName": "files",
+     "allowedOrigins": "https://c4-texas-grid-buildout-model.netlify.app"
+    }
+   },
+   "name": "Intake form (webhook)",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Reads the multipart form. Files arrive as binary properties (interval_file, bill_file, site_docs...).\nconst b = $input.first().json.body || $input.first().json;\nconst bin = $input.first().binary || {};\nconst report = (() => { try { return JSON.parse(b.file_report || '{}'); } catch (e) { return {}; } })();\nconst problems = [];\nif (!bin.interval_file) problems.push('No interval file attached');\nif (report.type === 'csv') {\n  if (report.spanDays < 300) problems.push(`Only ${Math.round(report.spanDays/30.4)} months of data`);\n  if (report.cadenceMin > 60) problems.push(`${report.cadenceMin}-minute cadence`);\n  if (report.missingPct > 10) problems.push(`${report.missingPct}% missing`);\n}\nconst ref = b.reference || ('C4A-' + Date.now());\nconst summary = [\n  `Reference: ${ref}`,\n  `From: ${b.name} <${b.email}> ${b.company ? '\u00b7 ' + b.company : ''} ${b.phone || ''}`,\n  b.customer_name ? `For: ${b.customer_name} <${b.customer_email}> ${b.customer_company || ''}` : '',\n  `Site: ${b.project_name} \u2014 ${b.street}, ${b.city}, ${b.state} ${b.zip} \u00b7 ${b.utility || 'utility not given'} \u00b7 ${b.facility_type || 'facility type not given'} \u00b7 ${b.service_voltage || 'voltage not given'}`,\n  `Main objective: ${b.objective} \u00b7 Also: ${b.also || 'none'}`,\n  b.objective === 'power-quality' || (b.also||'').includes('power-quality') ? `PQ: protect ${b.pq_protect}${b.pq_protect_kw ? ' ' + b.pq_protect_kw + ' kW' : ''} \u00b7 largest motor ${b.pq_largest_motor || '?'} \u00b7 VFDs ${b.pq_vfd_count || '?'} \u00b7 survey ${b.pq_survey}` : '',\n  `Interval data: ${report.name || '?'} \u00b7 ${report.rows ? report.rows.toLocaleString() + ' rows' : report.type} \u00b7 ${report.cadenceMin ? report.cadenceMin + '-min' : ''} \u00b7 ${report.spanDays ? Math.round(report.spanDays/30.4) + ' months (' + report.start.slice(0,10) + ' \u2192 ' + report.end.slice(0,10) + ')' : ''} \u00b7 ${report.missingPct != null ? report.missingPct + '% missing' : ''}`,\n  `Specifics: ${b.project_specifics}`,\n  `Timeline: ${b.timeline} \u00b7 Budget: ${b.budget_range}`,\n].filter(Boolean).join('\\n');\nreturn [{ json: { ...b, reference: ref, report, problems, ok: problems.length === 0, summary }, binary: bin }];"
+   },
+   "name": "Validate & summarize",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    260,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "boolean": [
+      {
+       "value1": "={{$json.ok}}",
+       "value2": true
+      }
+     ]
+    }
+   },
+   "name": "Data complete?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 1,
+   "position": [
+    520,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "fromEmail": "projects@c4eneraistudio.com",
+    "toEmail": "projects@c4eneraistudio.com",
+    "subject": "=Intake {{$json.reference}} \u00b7 {{$json.project_name}} \u00b7 {{$json.objective}} \u2014 approve Studio run?",
+    "emailFormat": "text",
+    "text": "=New analysis request from the Texas buildout app.\n\n{{$json.summary}}\n\nAPPROVE the Studio run:  {{$execution.resumeUrl}}?decision=approve\nDECLINE (customer gets a polite note): {{$execution.resumeUrl}}?decision=decline\n\nThe interval file and attachments are on this message. Links are single-use and expire in 7 days.",
+    "options": {
+     "attachments": "interval_file,bill_file,site_docs"
+    }
+   },
+   "name": "Ask projects@ to approve",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    800,
+    200
+   ],
+   "credentials": {
+    "smtp": {
+     "name": "Fastmail SMTP (projects@)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "fromEmail": "projects@c4eneraistudio.com",
+    "toEmail": "={{$json.email}}",
+    "ccEmail": "projects@c4eneraistudio.com",
+    "subject": "=Your C4 analysis request {{$json.reference}} \u2014 we need a little more data",
+    "emailFormat": "text",
+    "text": "=Thank you for the request for {{$json.project_name}}.\n\nBefore we can run the analysis we need 12 months of 15-minute interval data; the file you sent shows: {{$json.problems.join('; ')}}.\n\nHow to get it: Oncor, CenterPoint, AEP Texas and TNMP customers can download it at smartmetertexas.com (Download interval data \u2192 last 12 months \u2192 15-minute). CPS Energy and Austin Energy customers can request it through their online account or account representative. Reply to this email with the file and we will pick up where we left off.\n\nC4 Energy Storage \u00b7 projects@c4eneraistudio.com"
+   },
+   "name": "Ask customer for a full year",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    800,
+    460
+   ],
+   "credentials": {
+    "smtp": {
+     "name": "Fastmail SMTP (projects@)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "resume": "webhook",
+    "httpMethod": "GET",
+    "limitWaitTime": true,
+    "resumeAmount": 7,
+    "resumeUnit": "days"
+   },
+   "name": "Wait for approval",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1060,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "string": [
+      {
+       "value1": "={{$json.query.decision}}",
+       "value2": "approve"
+      }
+     ]
+    }
+   },
+   "name": "Approved?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 1,
+   "position": [
+    1300,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://STUDIO-N8N-HOST/webhook/studio-intake-from-app",
+    "sendBody": true,
+    "contentType": "multipart-form-data",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "intake",
+       "value": "={{JSON.stringify($('Validate & summarize').item.json)}}"
+      },
+      {
+       "name": "interval_file",
+       "parameterType": "formBinaryData",
+       "inputDataFieldName": "interval_file"
+      }
+     ]
+    },
+    "options": {
+     "timeout": 600000
+    }
+   },
+   "name": "Run Studio intake",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1560,
+    100
+   ]
+  },
+  {
+   "parameters": {
+    "fromEmail": "projects@c4eneraistudio.com",
+    "toEmail": "c4.sonny@att.net",
+    "subject": "=REVIEW \u00b7 proposal draft {{$('Validate & summarize').item.json.reference}} \u00b7 {{$('Validate & summarize').item.json.project_name}}",
+    "emailFormat": "text",
+    "text": "=Studio finished the run. The draft proposal (Word + PDF) is attached.\n\nSEND to the customer as-is: {{$execution.resumeUrl}}?decision=send\nHOLD (I will edit and send by hand): {{$execution.resumeUrl}}?decision=hold\n\nCustomer: {{$('Validate & summarize').item.json.name}} <{{$('Validate & summarize').item.json.email}}>{{$('Validate & summarize').item.json.customer_email ? ' and ' + $('Validate & summarize').item.json.customer_email : ''}}",
+    "options": {
+     "attachments": "proposal_docx,proposal_pdf"
+    }
+   },
+   "name": "Draft to Sonny for review",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    1820,
+    100
+   ],
+   "credentials": {
+    "smtp": {
+     "name": "Fastmail SMTP (projects@)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "resume": "webhook",
+    "httpMethod": "GET",
+    "limitWaitTime": true,
+    "resumeAmount": 14,
+    "resumeUnit": "days"
+   },
+   "name": "Wait for Sonny",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    2080,
+    100
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "string": [
+      {
+       "value1": "={{$json.query.decision}}",
+       "value2": "send"
+      }
+     ]
+    }
+   },
+   "name": "Send as-is?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 1,
+   "position": [
+    2320,
+    100
+   ]
+  },
+  {
+   "parameters": {
+    "fromEmail": "projects@c4eneraistudio.com",
+    "toEmail": "={{$('Validate & summarize').item.json.email}}{{$('Validate & summarize').item.json.customer_email ? ',' + $('Validate & summarize').item.json.customer_email : ''}}",
+    "bccEmail": "c4.sonny@att.net",
+    "subject": "=Your One-System Battery proposal \u00b7 {{$('Validate & summarize').item.json.project_name}}",
+    "emailFormat": "text",
+    "text": "=Attached is the proposal for {{$('Validate & summarize').item.json.project_name}}, prepared in C4 ENERAI Studio from your 12 months of interval data and reviewed by our engineer.\n\nReply to this email with questions or to schedule the one-week power-quality survey.\n\nSonny Arocha \u00b7 C4 Energy Storage \u00b7 Texas Master Electrician \u00b7 TECL #41920",
+    "options": {
+     "attachments": "proposal_docx,proposal_pdf"
+    }
+   },
+   "name": "Proposal to customer",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    2580,
+    0
+   ],
+   "credentials": {
+    "smtp": {
+     "name": "Fastmail SMTP (projects@)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "fromEmail": "projects@c4eneraistudio.com",
+    "toEmail": "={{$('Validate & summarize').item.json.email}}",
+    "subject": "=Your C4 analysis request {{$('Validate & summarize').item.json.reference}}",
+    "emailFormat": "text",
+    "text": "=Thank you for the request for {{$('Validate & summarize').item.json.project_name}}. After review we are not able to take it into the Studio analysis at this time; we will follow up by email with next steps.\n\nC4 Energy Storage \u00b7 projects@c4eneraistudio.com"
+   },
+   "name": "Decline note to customer",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    1560,
+    330
+   ],
+   "credentials": {
+    "smtp": {
+     "name": "Fastmail SMTP (projects@)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "operation": "write",
+    "fileName": "={{$env.INTAKE_STORE}}/{{$json.reference}}/{{$binary.interval_file.fileName}}",
+    "dataPropertyName": "interval_file",
+    "options": {
+     "append": false
+    }
+   },
+   "name": "Store interval file (purged after 90 days)",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    520,
+    120
+   ],
+   "notes": "Writes under $INTAKE_STORE/<reference>/. The retention workflow deletes anything older than 90 days. Add the same node for bill_file and site_docs if they are kept."
+  }
+ ],
+ "connections": {
+  "Intake form (webhook)": {
+   "main": [
+    [
+     {
+      "node": "Validate & summarize",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Validate & summarize": {
+   "main": [
+    [
+     {
+      "node": "Data complete?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Store interval file (purged after 90 days)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Data complete?": {
+   "main": [
+    [
+     {
+      "node": "Ask projects@ to approve",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Ask customer for a full year",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ask projects@ to approve": {
+   "main": [
+    [
+     {
+      "node": "Wait for approval",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Wait for approval": {
+   "main": [
+    [
+     {
+      "node": "Approved?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Approved?": {
+   "main": [
+    [
+     {
+      "node": "Run Studio intake",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Decline note to customer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Run Studio intake": {
+   "main": [
+    [
+     {
+      "node": "Draft to Sonny for review",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Draft to Sonny for review": {
+   "main": [
+    [
+     {
+      "node": "Wait for Sonny",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Wait for Sonny": {
+   "main": [
+    [
+     {
+      "node": "Send as-is?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Send as-is?": {
+   "main": [
+    [
+     {
+      "node": "Proposal to customer",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    []
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "saveDataSuccessExecution": "all"
+ },
+ "meta": {
+  "note": "Skeleton: import, attach the Fastmail SMTP credential, set the Studio webhook URL in 'Run Studio intake', then copy the production webhook URL into WEBHOOK_URL in intake.html."
+ }
+}

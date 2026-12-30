@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project intake · C4 ENERAI Studio</title>
+<style>
+:root{--navy:#0d2238;--gold:#e2b04a;--ink:#1f2937;--muted:#5b6672;--line:#d9dee5;--ok:#166534;--warn:#92400e;--bad:#991b1b;--soft:#fbf7ee}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#f4f5f7;line-height:1.5;font-size:15px}
+.wrap{max-width:960px;margin:0 auto;padding:22px 18px 60px}
+.hero{background:var(--navy);color:#fff;border-radius:12px;padding:22px 24px;border-bottom:4px solid var(--gold);margin-bottom:18px}
+.hero .eyebrow{color:var(--gold);font-weight:700;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;margin:0 0 4px}
+.hero h1{margin:0 0 6px;font-size:1.5rem}.hero p{margin:0;color:#dbe4ec;max-width:76ch}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 0}.steps div{background:rgba(255,255,255,.08);border-radius:8px;padding:10px 12px;font-size:.85rem;color:#e5eaf0}.steps b{display:block;color:var(--gold);font-size:.75rem;letter-spacing:.04em;text-transform:uppercase;margin-bottom:2px}
+.need{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-bottom:18px;font-size:.92rem}.need b{color:var(--navy)}
+section.block{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:0 0 14px}
+h2{margin:0 0 10px;font-size:1.05rem;color:var(--navy);display:flex;gap:10px;align-items:baseline;border-bottom:2px solid var(--gold);padding-bottom:6px}h2 .n{color:var(--gold);font-weight:800}
+h3{margin:14px 0 6px;font-size:.95rem;color:var(--navy)}
+.lead{font-size:.86rem;color:var(--muted);margin:-4px 0 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}.full{grid-column:1 / -1}.g3{grid-template-columns:1fr 1fr 1fr}
+label.f{display:block;font-size:.86rem;font-weight:600;color:#374151;margin-bottom:4px}label.f .req{color:#b91c1c}
+.hint{font-size:.78rem;color:var(--muted);margin:3px 0 0}
+input[type=text],input[type=email],input[type=tel],input[type=number],select,textarea{width:100%;padding:9px 10px;border:1px solid #c7ccd4;border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:90px;resize:vertical}
+.opts{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.9rem}.opts label{display:inline-flex;gap:6px;align-items:center;font-weight:500}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.cards label{border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;font-weight:500;display:block;background:#fafafa;font-size:.88rem}
+.cards label:has(input:checked){border-color:var(--navy);background:#eef3fa;box-shadow:inset 0 0 0 1px var(--navy)}.cards input{margin-right:6px}.cards b{display:block;color:var(--navy);margin-bottom:2px;font-size:.95rem}
+.cards label.pq{border-color:var(--gold);background:var(--soft)}
+.sub{border-left:4px solid var(--gold);background:var(--soft);border-radius:0 8px 8px 0;padding:12px 14px;margin-top:12px}.sub h3{margin-top:0}
+[hidden]{display:none!important}
+.drop{border:2px dashed #b9c0ca;border-radius:10px;padding:16px;text-align:center;background:#fafbfc}.drop.ok{border-color:#16a34a;background:#f0fdf4}.drop.bad{border-color:#dc2626;background:#fef2f2}.drop input{display:block;margin:8px auto 0}
+.check{margin:10px 0 0;padding-left:18px;font-size:.9rem}.check li{margin:3px 0}.check .ok{color:var(--ok)}.check .warn{color:var(--warn)}.check .bad{color:var(--bad)}
+.where{background:var(--soft);border-left:4px solid var(--gold);padding:10px 14px;border-radius:0 8px 8px 0;font-size:.86rem;margin-top:12px}.where b{color:var(--navy)}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:.9rem}.consent input{margin-top:4px}
+.actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:6px}
+button.primary{background:var(--navy);color:#fff;border:0;border-radius:999px;padding:12px 26px;font:600 1rem Inter,system-ui,sans-serif;cursor:pointer}button.primary:disabled{background:#9aa3ad;cursor:not-allowed}
+.status{font-size:.9rem;color:var(--muted)}
+.done{display:none;background:#fff;border:1px solid var(--line);border-left:5px solid #16a34a;border-radius:10px;padding:18px 20px}.done.on{display:block}.done h2{border:0;margin:0 0 6px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.small{font-size:.8rem;color:var(--muted)}
+@media(max-width:760px){.steps,.cards,.grid,.g3{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+
+<section class="hero">
+  <p class="eyebrow">C4 ENERAI Studio</p>
+  <h1>Project intake — request a One-System Battery analysis</h1>
+  <p>Fill in what you know; questions marked <b>*</b> are required, everything else helps us size more precisely. Leave a question blank rather than guess. Attach <b>12 months of 15-minute interval data</b> — that is what the analysis runs on. About five minutes.</p>
+  <div class="steps"><div><b>1 · You</b>Complete the form and upload your interval data.</div><div><b>2 · C4</b>We confirm the data is complete and approve the run, usually within one business day.</div><div><b>3 · Studio</b>The engine sizes one system for your main objective from your own 15-minute data.</div><div><b>4 · Review</b>A licensed engineer reviews the proposal before it is emailed to you.</div></div>
+</section>
+
+<div class="need"><b>What we need:</b> twelve months of 15-minute (or hourly) meter readings as a CSV or XLSX. It sizes to your real peak, shows how long peaks last and catches the seasonal pattern a single bill hides. A recent bill alongside it lets us price what you actually pay. Don't have the data yet? Section 05 tells you exactly how to get it from your utility.</div>
+
+<form id="f" novalidate>
+<input type="hidden" name="form_version" value="app-1.0 (Studio 1.12.1 + power-quality objective)">
+
+<section class="block"><h2><span class="n">01</span> Who we're working with</h2>
+  <div class="grid">
+    <div><label class="f" for="name">Name <span class="req">*</span></label><input id="name" name="name" type="text" required autocomplete="name"></div>
+    <div><label class="f" for="company">Company</label><input id="company" name="company" type="text" autocomplete="organization"></div>
+    <div><label class="f" for="email">Email <span class="req">*</span></label><input id="email" name="email" type="email" required autocomplete="email"></div>
+    <div><label class="f" for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel"></div>
+  </div>
+</section>
+
+<section class="block"><h2><span class="n">02</span> Who are we sending this to</h2>
+  <p class="lead">Optional. If the proposal is for someone else (the customer, the owner, the applicant), tell us who. It will be addressed to them and sent to both of you.</p>
+  <div class="grid">
+    <div><label class="f" for="cust_name">Customer name</label><input id="cust_name" name="customer_name" type="text"></div>
+    <div><label class="f" for="cust_company">Company</label><input id="cust_company" name="customer_company" type="text"></div>
+    <div><label class="f" for="cust_email">Email</label><input id="cust_email" name="customer_email" type="email"></div>
+    <div><label class="f" for="cust_phone">Phone</label><input id="cust_phone" name="customer_phone" type="tel"></div>
+  </div>
+</section>
+
+<section class="block"><h2><span class="n">03</span> Project site</h2>
+  <div class="grid">
+    <div class="full"><label class="f" for="project">Project name <span class="req">*</span></label><input id="project" name="project_name" type="text" required placeholder="e.g. Riverside Distribution Center"></div>
+    <div class="full"><label class="f" for="address">Street address <span class="req">*</span></label><input id="address" name="street" type="text" required autocomplete="street-address"></div>
+    <div><label class="f" for="city">City <span class="req">*</span></label><input id="city" name="city" type="text" required></div>
+    <div><label class="f" for="state">State <span class="req">*</span></label><input id="state" name="state" type="text" required value="TX"></div>
+    <div><label class="f" for="zip">ZIP <span class="req">*</span></label><input id="zip" name="zip" type="text" required inputmode="numeric"></div>
+    <div><label class="f" for="utility">Serving utility</label><select id="utility" name="utility"><option value="">If you know it</option><option>CPS Energy (San Antonio)</option><option>Oncor</option><option>CenterPoint</option><option>AEP Texas</option><option>TNMP</option><option>Austin Energy</option><option>Electric cooperative</option><option>Other</option></select></div>
+    <div><label class="f" for="facility">Facility type</label><select id="facility" name="facility_type">
+      <option value="">Choose one</option>
+      <optgroup label="Commercial and industrial"><option>Warehouse or distribution</option><option>Manufacturing or industrial</option><option>Office or commercial</option><option>Retail</option><option>Shopping center (master-metered)</option><option>Shopping center (tenants on own meters)</option><option>Grocery</option><option>Data center</option><option>Agriculture</option></optgroup>
+      <optgroup label="Healthcare"><option>Healthcare: for-profit practice or hospital</option><option>Healthcare: non-profit or public hospital</option></optgroup>
+      <optgroup label="Education"><option>Education: public school, district, or non-profit</option><option>Education: private for-profit school</option></optgroup>
+      <optgroup label="Residential"><option>Single family residence: customer owned</option><option>Single family residence: third-party owned (lease/PPA)</option><option>Multifamily residential</option></optgroup>
+      <optgroup label="Government, faith and non-profit"><option>Municipal or government</option><option>Church, place of worship, or non-profit</option></optgroup>
+      <optgroup label="Utilities and public safety"><option>Water Supply Corporation or Water Plant</option><option>Fire Department or Police Station</option></optgroup>
+      <option>Other</option></select><p class="hint">Sets the load profile we start from, the service size we infer and which incentives apply.</p></div>
+    <div><label class="f">Utility service</label><div class="opts"><label><input type="radio" name="utility_service" value="Grid-connected" checked> Grid-connected</label><label><input type="radio" name="utility_service" value="Off-grid"> Off-grid</label><label><input type="radio" name="utility_service" value="Not sure"> Not sure</label></div></div>
+    <div><label class="f" for="voltage">Service voltage</label><select id="voltage" name="service_voltage"><option value="">On the main disconnect or the meter</option><option>480V, three phase</option><option>277/480V, three phase</option><option>208V, three phase</option><option>120/240V, single phase</option><option>Medium voltage: we own a transformer</option><option>Not sure</option></select></div>
+    <div><label class="f">Equipment location</label><div class="opts"><label><input type="radio" name="equipment_location" value="Outdoor"> Outdoor</label><label><input type="radio" name="equipment_location" value="Indoor, conditioned space"> Indoor, conditioned</label><label><input type="radio" name="equipment_location" value="Not sure" checked> Not sure</label></div></div>
+  </div>
+</section>
+
+<section class="block"><h2><span class="n">04</span> What the battery is for</h2>
+  <p class="lead">This drives how the system gets sized, so pick the one that matters most. The main objective sets the inverter size; anything you tick under “Also interested in” adds storage behind that same inverter — one system, never two.</p>
+  <label class="f">Main objective <span class="req">*</span></label>
+  <div class="cards">
+    <label class="pq"><input type="radio" name="objective" value="power-quality" required><b>Clean, steady power</b>Protect equipment from voltage sags and short interruptions — the risk on a feeder next to a data center</label>
+    <label><input type="radio" name="objective" value="peak-shaving"><b>Peak shaving and demand charges</b>Cut the billing peaks that set your monthly bill</label>
+    <label><input type="radio" name="objective" value="backup"><b>Backup power and resilience</b>Keep critical loads running in an outage</label>
+    <label><input type="radio" name="objective" value="tou"><b>Time-of-use energy savings</b>Shift energy out of expensive hours</label>
+    <label><input type="radio" name="objective" value="solar-storage"><b>Storing on-site solar</b>Use more of what you generate</label>
+    <label><input type="radio" name="objective" value="grid-services"><b>Grid services and demand response</b>Earn from programs your utility offers</label>
+  </div>
+  <h3>Also interested in <span class="small">(tick all that apply)</span></h3>
+  <div class="opts">
+    <label><input type="checkbox" name="also" value="power-quality"> Power quality</label>
+    <label><input type="checkbox" name="also" value="harmonics"> Harmonics / IEEE 519</label>
+    <label><input type="checkbox" name="also" value="peak-shaving"> Peak shaving</label>
+    <label><input type="checkbox" name="also" value="backup"> Backup power</label>
+    <label><input type="checkbox" name="also" value="tou"> TOU savings</label>
+    <label><input type="checkbox" name="also" value="ev"> EV charging support</label>
+    <label><input type="checkbox" name="also" value="microgrid"> Microgrid</label>
+    <label><input type="checkbox" name="also" value="demand-response"> Demand response</label>
+    <label><input type="checkbox" name="also" value="incentives"> Incentives and ITC</label>
+  </div>
+
+  <div class="sub" id="pqBlock" hidden>
+    <h3>Clean, steady power — three quick questions</h3>
+    <p class="lead">The first assessment comes from your 15-minute data. The one-week power-quality survey at your main sets the final equipment; until it is done the proposal is marked <i>provisional</i> and the survey is line one of the quote.</p>
+    <div class="grid">
+      <div class="full"><label class="f">What must stay up through a sag?</label><div class="opts"><label><input type="radio" name="pq_protect" value="Whole site"> Whole site</label><label><input type="radio" name="pq_protect" value="A protected panel"> A protected panel</label><label><input type="radio" name="pq_protect" value="Don't know yet" checked> Don't know yet</label></div>
+        <div id="pqKw" hidden style="margin-top:8px;max-width:260px"><label class="f" for="pq_protect_kw">Protected panel load (kW), if known</label><input id="pq_protect_kw" name="pq_protect_kw" type="number" min="0" step="1"></div></div>
+      <div><label class="f" for="pq_motor">Largest motor or drive on site (HP or kW)</label><input id="pq_motor" name="pq_largest_motor" type="text" placeholder="e.g. 75 HP"></div>
+      <div><label class="f" for="pq_vfd">Number of VFDs</label><input id="pq_vfd" name="pq_vfd_count" type="number" min="0" step="1"></div>
+      <div class="full"><label class="f">One-week power-quality survey (Fluke 1777 at the main)</label><div class="opts"><label><input type="radio" name="pq_survey" value="Already done" > Already done — I'll send the export</label><label><input type="radio" name="pq_survey" value="Not yet" checked> Not yet — include it in the proposal</label></div></div>
+    </div>
+  </div>
+
+  <div class="sub" id="backupBlock" hidden>
+    <h3>Backup power</h3>
+    <div class="grid">
+      <div><label class="f" for="bk_hours">Hours of backup needed</label><input id="bk_hours" name="backup_hours" type="number" min="0" step="0.5" placeholder="e.g. 4"></div>
+      <div><label class="f" for="bk_treat">How should we treat these hours?</label><select id="bk_treat" name="backup_treatment"><option>A target: size for the best value and tell me how close it gets</option><option>Required: the system must carry these hours</option><option>Show me both, side by side</option></select></div>
+      <div class="full"><label class="f">What needs to stay powered?</label><div class="opts"><label><input type="radio" name="backup_scope" value="Whole facility"> Whole facility</label><label><input type="radio" name="backup_scope" value="Critical equipment only" checked> Critical equipment only</label></div></div>
+      <div class="full" id="bkLoads"><label class="f">Which loads have to stay up?</label><div class="opts" id="loadOpts"></div></div>
+      <div><label class="f" for="bk_kw">Estimated load for those items (kW)</label><input id="bk_kw" name="backup_kw" type="number" min="0" step="1" placeholder="if known"></div>
+      <div><label class="f" for="bk_motor">Largest motor that must restart (HP)</label><input id="bk_motor" name="backup_largest_motor_hp" type="number" min="0" step="1" placeholder="leave blank if none"></div>
+      <div class="full"><label class="f">How does it start?</label><div class="opts"><label><input type="radio" name="motor_start" value="Across the line"> Across the line</label><label><input type="radio" name="motor_start" value="Soft start"> Soft start</label><label><input type="radio" name="motor_start" value="VFD / variable speed"> VFD / variable speed</label><label><input type="radio" name="motor_start" value="No motors on site"> No motors</label><label><input type="radio" name="motor_start" value="Not sure" checked> Not sure</label></div><p class="hint">Across-the-line draws roughly six times running current for a few seconds; a soft start or VFD a fraction of that — it can change the battery size materially.</p></div>
+      <div class="full"><label class="f">Anything else that starts under load?</label><div class="opts"><label><input type="checkbox" name="starts_under_load" value="Fire pump"> Fire pump</label><label><input type="checkbox" name="starts_under_load" value="Chiller"> Chiller</label><label><input type="checkbox" name="starts_under_load" value="Air compressor"> Air compressor</label><label><input type="checkbox" name="starts_under_load" value="Elevator"> Elevator</label><label><input type="checkbox" name="starts_under_load" value="Well or booster pump"> Well or booster pump</label></div></div>
+    </div>
+  </div>
+
+  <div class="sub" id="genBlock" hidden><h3>Generator</h3><div class="grid"><div><label class="f">Is there a generator on site?</label><div class="opts"><label><input type="radio" name="generator" value="Existing"> Existing</label><label><input type="radio" name="generator" value="Planned"> Planned</label><label><input type="radio" name="generator" value="None" checked> None</label></div></div><div><label class="f" for="gen_kw">Generator size (kW)</label><input id="gen_kw" name="generator_kw" type="number" min="0" step="1"></div></div></div>
+  <div class="sub" id="evBlock" hidden><h3>EV charging</h3><p class="lead">Charger load will not appear in your meter data yet, so we can only include it if you tell us the size.</p><div class="grid"><div><label class="f" for="ev_n">How many chargers</label><input id="ev_n" name="ev_chargers" type="number" min="0" step="1"></div><div><label class="f" for="ev_kw">Total charging capacity (kW)</label><input id="ev_kw" name="ev_kw" type="number" min="0" step="1"></div></div></div>
+
+  <h3>Solar</h3>
+  <div class="grid">
+    <div><label class="f">Do you already have solar on site?</label><div class="opts"><label><input type="radio" name="existing_solar" value="Yes"> Yes</label><label><input type="radio" name="existing_solar" value="No" checked> No</label></div></div>
+    <div id="solarExisting" hidden><div class="grid"><div><label class="f" for="solar_kw">Approximate size (kW DC)</label><input id="solar_kw" name="existing_solar_kw" type="number" min="0" step="1"></div><div><label class="f" for="solar_year">Year it went live</label><input id="solar_year" name="existing_solar_year" type="number" min="1990" max="2030" step="1"></div></div></div>
+    <div><label class="f">Should we look at new solar alongside the battery?</label><div class="opts"><label><input type="radio" name="new_solar" value="Yes, include it"> Yes, include it</label><label><input type="radio" name="new_solar" value="Battery only" checked> Battery only</label><label><input type="radio" name="new_solar" value="Not sure: advise me"> Not sure: advise me</label></div></div>
+    <div id="solarMount" hidden><label class="f">How would the new solar be mounted?</label><div class="opts"><label><input type="radio" name="solar_mount" value="Rooftop" checked> Rooftop</label><label><input type="radio" name="solar_mount" value="Ground mount"> Ground mount</label><label><input type="radio" name="solar_mount" value="Carport canopy"> Carport canopy</label></div></div>
+  </div>
+</section>
+
+<section class="block"><h2><span class="n">05</span> Energy data</h2>
+  <label class="f">12 months of 15-minute interval data <span class="req">*</span></label>
+  <div class="drop" id="drop"><div><b>Drop the file here or choose it</b></div><div class="small">CSV, XLSX or a ZIP of either · up to 20 MB · about 35,000 rows for a year</div><input id="file" name="interval_file" type="file" accept=".csv,.xlsx,.zip,text/csv" required></div>
+  <ul class="check" id="check"></ul>
+  <div class="where"><b>Where to get it.</b> If Oncor, CenterPoint, AEP Texas or TNMP delivers your power, sign in at <b>smartmetertexas.com</b>, open your meter, choose <i>Download interval data</i>, set the range to the last 12 months at 15-minute intervals and save the CSV. <b>CPS Energy</b> and <b>Austin Energy</b> customers: request 15-minute interval data for the last 12 months through your online account or your account representative and ask for a CSV export. Any file with a timestamp and a kW or kWh column per interval works.</div>
+  <div class="grid" style="margin-top:14px">
+    <div class="full"><label class="f" for="bill">A recent utility bill (optional, recommended)</label><input id="bill" name="bill_file" type="file" accept=".pdf,.jpg,.jpeg,.png,.heic"><p class="hint">Identifies your rate schedule and demand charges; the energy rate on a supply contract appears only on your bill.</p></div>
+  </div>
+  <h3>Or enter what you know</h3>
+  <div class="grid g3">
+    <div><label class="f" for="sqft">Building size (sq ft)</label><input id="sqft" name="building_sqft" type="number" min="0" step="100"></div>
+    <div><label class="f" for="avgbill">Average monthly bill ($)</label><input id="avgbill" name="avg_monthly_bill" type="number" min="0" step="10"></div>
+    <div><label class="f" for="peakkw">Peak demand (kW)</label><input id="peakkw" name="peak_demand_kw" type="number" min="0" step="1"></div>
+    <div><label class="f" for="kwh">Monthly usage (kWh)</label><input id="kwh" name="monthly_kwh" type="number" min="0" step="100"></div>
+    <div class="full"><label class="f">Operating hours</label><div class="opts"><label><input type="radio" name="operating_hours" value="Single shift, weekdays"> Single shift, weekdays</label><label><input type="radio" name="operating_hours" value="Two shifts, weekdays"> Two shifts, weekdays</label><label><input type="radio" name="operating_hours" value="Extended hours, six or seven days"> Extended, six or seven days</label><label><input type="radio" name="operating_hours" value="Continuous, 24/7"> Continuous, 24/7</label></div></div>
+  </div>
+</section>
+
+<section class="block"><h2><span class="n">06</span> Equipment / other site data</h2>
+  <p class="lead">Optional. Spec sheets and pricing, a site audit, panel schedule or load list, a single-line diagram, or demand-response program documents. Nothing to add? Skip it — we recommend best-fit equipment from the C4 line card and provide pricing.</p>
+  <div class="grid">
+    <div class="full"><label class="f" for="docs">Attach documents</label><input id="docs" name="site_docs" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.jpg,.jpeg,.png"></div>
+    <div class="full"><label class="f" for="attaching">What you're attaching</label><input id="attaching" name="attaching" type="text"></div>
+    <div class="full"><label class="f">If you attached equipment, is it confirmed FEOC compliant?</label><div class="opts"><label><input type="radio" name="feoc" value="Yes, confirmed"> Yes, confirmed</label><label><input type="radio" name="feoc" value="No"> No</label><label><input type="radio" name="feoc" value="Not sure" checked> Not sure</label></div><p class="hint">Federal tax credits require equipment free of prohibited foreign-entity content. If you're not sure, we flag it for confirmation rather than assume.</p></div>
+    <div class="full" id="drBlock" hidden><label class="f">Demand response programme</label><div class="opts"><label><input type="checkbox" name="dr_identify" value="yes"> I don't have programme documents: identify programmes for me</label></div></div>
+  </div>
+</section>
+
+<section class="block"><h2><span class="n">07</span> What you're trying to solve</h2>
+  <div class="grid">
+    <div class="full"><label class="f" for="specifics">Other project specifics <span class="req">*</span></label><textarea id="specifics" name="project_specifics" required placeholder="What prompted the project, any program you are applying to (full name), any generator requirement, space, interconnection, equipment you already have, timing. If you have seen flicker, nuisance trips or a new large load going in nearby, say so here."></textarea></div>
+    <div><label class="f" for="timeline">Target timeline</label><select id="timeline" name="timeline"><option>Exploring options</option><option>Within 6 months</option><option>6 to 12 months</option><option>12 months or more</option></select></div>
+    <div><label class="f" for="budget">Budget range</label><select id="budget" name="budget_range"><option>Not established</option><option>Under $250k</option><option>$250k to $1M</option><option>$1M to $5M</option><option>Over $5M</option></select></div>
+  </div>
+</section>
+
+<section class="block">
+  <label class="consent"><input type="checkbox" id="consent" name="consent" required><span>I am authorized to share this site's electricity data with C4 Energy Storage for this analysis. C4 keeps the interval data in private storage, uses it only for this proposal, and deletes it 90 days after the proposal is delivered. <span class="req">*</span></span></label>
+  <div class="hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+  <div class="actions"><button class="primary" id="send" type="submit" disabled>Submit for review</button><span class="status" id="status">Upload your interval data to enable the button.</span></div>
+  <p class="small" style="margin:10px 0 0">We confirm by email within one business day and send your proposal once the analysis and engineering review finish. Questions: projects@c4eneraistudio.com</p>
+</section>
+</form>
+
+<section class="done" id="done">
+  <h2>Thank you — your request is in.</h2>
+  <p>We've sent a confirmation to <b id="doneEmail"></b>. C4 will confirm your data is complete and approve the run, usually within one business day. A licensed engineer reviews the proposal before it reaches you.</p>
+  <p class="small">Reference: <span id="ref"></span> · Questions: projects@c4eneraistudio.com</p>
+</section>
+
+<p class="small" style="margin-top:18px">C4 Energy Storage, San Antonio, Texas · TECL #41920 · Same questions as the C4 ENERAI Studio intake form (version 1.12.1) plus the clean, steady power objective. Results are an engineering estimate until a site survey is completed.</p>
+</div>
+
+<script>
+/* Destination: the dedicated ENERAI Studio (n8n) webhook for this form. Empty = demo mode (validates, shows the confirmation, sends nothing). */
+const WEBHOOK_URL = "https://c4enrgy.app.n8n.cloud/webhook/c4-app-intake";
+const MAX_MB = 20;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const f = $("#f"), fileIn = $("#file"), drop = $("#drop"), check = $("#check"), send = $("#send"), status = $("#status");
+let fileReport = null;
+
+/* Backup load list (Studio 1.12.1) */
+const LOADS = ["Refrigeration","Freezers","HVAC","Lighting","Life safety and egress","Servers and comms","IT load","Cooling","Process equipment","Compressed air","Controls","POS and controls","Medical equipment","Elevators","Water pumps","Irrigation pumps","Dock equipment","Kitchen and refrigeration","Sanctuary HVAC","Sound and AV","Something else"];
+$("#loadOpts").innerHTML = LOADS.map(l => `<label><input type="checkbox" name="critical_loads" value="${l}"> ${l}</label>`).join("");
+
+/* Conditional sections follow the objective and the chips */
+function sync() {
+  const obj = (f.querySelector('input[name="objective"]:checked') || {}).value || "";
+  const also = $$('input[name="also"]:checked').map(c => c.value);
+  const has = k => obj === k || also.includes(k);
+  $("#pqBlock").hidden = !(has("power-quality") || has("harmonics"));
+  $("#pqKw").hidden = (f.querySelector('input[name="pq_protect"]:checked') || {}).value !== "A protected panel";
+  $("#backupBlock").hidden = !has("backup");
+  $("#bkLoads").hidden = (f.querySelector('input[name="backup_scope"]:checked') || {}).value !== "Critical equipment only";
+  $("#genBlock").hidden = !has("microgrid");
+  $("#evBlock").hidden = !has("ev");
+  $("#drBlock").hidden = !(has("demand-response") || obj === "grid-services");
+  $("#solarExisting").hidden = (f.querySelector('input[name="existing_solar"]:checked') || {}).value !== "Yes";
+  $("#solarMount").hidden = (f.querySelector('input[name="new_solar"]:checked') || {}).value === "Battery only";
+}
+f.addEventListener("change", sync); sync();
+
+function li(cls, text) { const el = document.createElement("li"); el.className = cls; el.textContent = (cls === "ok" ? "✓ " : cls === "warn" ? "△ " : "✕ ") + text; return el; }
+
+/* Interval-data check (CSV): timestamp column, cadence, span, gaps. XLSX/ZIP are checked by Studio after submission. */
+function analyzeCSV(text) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim()); if (lines.length < 10) return { fatal: "The file has almost no rows." };
+  const sep = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ";" : ",";
+  let hdrIdx = 0; for (let i = 0; i < Math.min(lines.length, 20); i++) { const cells = lines[i].split(sep); if (cells.filter(c => isNaN(parseFloat(c))).length >= cells.length / 2) { hdrIdx = i; break; } }
+  const hdr = lines[hdrIdx].split(sep).map(h => h.trim().replace(/^"|"$/g, ""));
+  const rows = lines.slice(hdrIdx + 1).map(l => l.split(sep).map(c => c.trim().replace(/^"|"$/g, "")));
+  const parseTs = (r) => {
+    for (let c = 0; c < hdr.length; c++) {
+      const v = r[c]; if (!v || !/\d{1,4}[-\/]\d{1,2}[-\/]\d{1,4}/.test(v)) continue;
+      let s = v; if (!/\d:\d\d/.test(v)) { const t = r.slice(c + 1).find(x => /^\d{1,2}:\d\d/.test(x || "")); if (t) s = v + " " + t.replace(/^24:/, "00:"); }
+      const d = new Date(s.replace(/-/g, "/")); if (!isNaN(d)) return d;
+    }
+    return null;
+  };
+  const ts = []; for (const r of rows) { const d = parseTs(r); if (d) ts.push(+d); }
+  if (ts.length < rows.length * 0.5) return { fatal: "Couldn't find a date/time column in most rows." };
+  ts.sort((a, b) => a - b);
+  const diffs = []; for (let i = 1; i < ts.length; i++) { const d = ts[i] - ts[i - 1]; if (d > 0) diffs.push(d); }
+  diffs.sort((a, b) => a - b); const med = diffs[Math.floor(diffs.length / 2)] / 60000;
+  const spanDays = (ts[ts.length - 1] - ts[0]) / 864e5;
+  const expected = Math.round(spanDays * 24 * 60 / med); const missingPct = Math.max(0, Math.round((1 - ts.length / expected) * 1000) / 10);
+  const gaps = diffs.filter(d => d > med * 60000 * 4).length;
+  const notTime = h => !/date|time|start|end/i.test(h);
+  let kwCol = hdr.findIndex(h => /kwh|kw\b/i.test(h) && notTime(h)); if (kwCol < 0) kwCol = hdr.findIndex(h => /usage|consumption|demand|energy|reading/i.test(h) && notTime(h));
+  return { rows: ts.length, cadenceMin: Math.round(med), spanDays: Math.round(spanDays), start: new Date(ts[0]), end: new Date(ts[ts.length - 1]), missingPct, gaps, kwCol: kwCol >= 0 ? hdr[kwCol] : null, columns: hdr };
+}
+async function inspect(file) {
+  check.innerHTML = ""; drop.classList.remove("ok", "bad"); fileReport = null;
+  if (!file) { send.disabled = true; status.textContent = "Upload your interval data to enable the button."; return; }
+  if (file.size > MAX_MB * 1048576) { check.appendChild(li("bad", `The file is ${(file.size / 1048576).toFixed(1)} MB; the limit is ${MAX_MB} MB. Zip it or export CSV.`)); drop.classList.add("bad"); send.disabled = true; return; }
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  if (ext !== "csv") { check.appendChild(li("warn", `${ext.toUpperCase()} file received (${(file.size / 1048576).toFixed(1)} MB). We check the rows after you submit; a CSV lets us check them right now.`)); fileReport = { name: file.name, size: file.size, type: ext }; drop.classList.add("ok"); enable(); return; }
+  const r = analyzeCSV(await file.text());
+  if (r.fatal) { check.appendChild(li("bad", r.fatal + " Export the interval data again as CSV with a date/time column.")); drop.classList.add("bad"); send.disabled = true; status.textContent = "Fix the file to continue."; return; }
+  const fmt = d => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  check.appendChild(li(r.cadenceMin === 15 ? "ok" : r.cadenceMin <= 60 ? "warn" : "bad", r.cadenceMin === 15 ? "15-minute intervals" : `${r.cadenceMin}-minute intervals (15-minute is best; ${r.cadenceMin <= 60 ? "this still works for a first look" : "too coarse for the analysis"})`));
+  check.appendChild(li(r.spanDays >= 350 ? "ok" : r.spanDays >= 300 ? "warn" : "bad", `${fmt(r.start)} to ${fmt(r.end)} (${Math.round(r.spanDays / 30.4)} months) — ${r.spanDays >= 350 ? "a full year" : r.spanDays >= 300 ? "a little short of a year; we may ask for the rest" : "we need 12 months to see every season's peak"}`));
+  check.appendChild(li(r.missingPct <= 2 ? "ok" : r.missingPct <= 10 ? "warn" : "bad", `${r.rows.toLocaleString()} rows, ${r.missingPct}% missing${r.gaps ? `, ${r.gaps} gap${r.gaps > 1 ? "s" : ""} longer than an hour` : ""}`));
+  check.appendChild(li(r.kwCol ? "ok" : "warn", r.kwCol ? `Reading column found: “${r.kwCol}”` : "No column named kW/kWh/usage — we'll identify the reading column by hand"));
+  const bad = r.cadenceMin > 60 || r.spanDays < 300 || r.missingPct > 10;
+  fileReport = { name: file.name, size: file.size, type: "csv", rows: r.rows, cadenceMin: r.cadenceMin, spanDays: r.spanDays, start: r.start.toISOString(), end: r.end.toISOString(), missingPct: r.missingPct, gaps: r.gaps, readingColumn: r.kwCol, columns: r.columns };
+  drop.classList.add(bad ? "bad" : "ok");
+  if (bad) { send.disabled = true; status.textContent = "This file won't support a 12-month analysis — please export the full year."; } else enable();
+}
+function enable() { send.disabled = false; status.textContent = "Ready to submit."; }
+fileIn.addEventListener("change", () => inspect(fileIn.files[0]));
+["dragover", "dragenter"].forEach(ev => drop.addEventListener(ev, e => e.preventDefault()));
+drop.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer.files[0]) { fileIn.files = e.dataTransfer.files; inspect(fileIn.files[0]); } });
+
+f.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!f.reportValidity()) return;
+  if (f.website.value) return; // honeypot
+  const ref = "C4A-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+  const fd = new FormData(f);
+  fd.set("reference", ref); fd.set("submitted_at", new Date().toISOString()); fd.set("source", location.hostname || "app");
+  for (const k of ["also", "critical_loads", "starts_under_load"]) { const v = $$(`input[name="${k}"]:checked`).map(c => c.value); fd.delete(k); fd.set(k, v.join(", ")); }
+  fd.set("file_report", JSON.stringify(fileReport || {}));
+  send.disabled = true; status.textContent = "Sending…";
+  try {
+    if (WEBHOOK_URL) { const r = await fetch(WEBHOOK_URL, { method: "POST", body: fd }); if (!r.ok) throw new Error("HTTP " + r.status); }
+    else { await new Promise(r => setTimeout(r, 600)); console.log("Demo mode — would have sent:", Object.fromEntries([...fd.entries()].map(([k, v]) => [k, v instanceof File ? v.name : v]))); }
+    $("#doneEmail").textContent = f.email.value; $("#ref").textContent = ref + (WEBHOOK_URL ? "" : " (demo — nothing was sent)");
+    f.hidden = true; $("#done").classList.add("on"); window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (err) { send.disabled = false; status.textContent = "Couldn't send — please try again, or email the form and file to projects@c4eneraistudio.com."; }
+});
+</script>
+</body></html>
