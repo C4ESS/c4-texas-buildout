@@ -59,8 +59,9 @@
   "paragraphs": [
    "You are looking at ERCOT's three-hundred-forty-five-kilovolt backbone, its four load zones, and the public data-center clusters, each sized by the load it has asked for.",
    "The moving dots are live. They run from the lower-priced hub toward the higher-priced one, and more dots mean more power moving. Their colour follows the spread between hub prices, refreshed every hour from ERCOT. A wide spread is the market's congestion signal, not proof of a physical constraint, and the status line above the legend gives the time it was read.",
-   "Use the scenario buttons to load the regional model onto the map, and the seven-sixty-five-kilovolt toggle to see how the planned lines change each region's headroom. West Texas is gas-rich and wire-poor; Dallas–Fort Worth is the strongest network; Houston imports across one interface."
-  ]
+   "Use the scenario buttons to load the regional model onto the map, and the seven-sixty-five-kilovolt toggle to see how the planned lines change each region's headroom. West Texas is gas-rich and wire-poor; Dallas–Fort Worth is the strongest network; Houston imports across one interface. South and Central Texas, the Austin–San Antonio corridor, is the region to watch: in the base case it is still over its headroom even with the full seven-sixty-five-kilovolt plan in service."
+  ],
+  "v": 2
  },
  {
   "id": "07-clusters",

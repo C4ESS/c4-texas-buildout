@@ -124,7 +124,7 @@
 
   function start(id) {
     const seg = segs.find(s => s.id === id); if (!seg || !enabled()) return;
-    cur = seg; audio.src = base + seg.file.replace(/^assets\/narration\//, ""); audio.loop = false;
+    cur = seg; audio.src = base + seg.file.replace(/^assets\/narration\//, "") + "?v=" + (seg.v || 1); audio.loop = false;
     ui.ttl.textContent = seg.title; ui.tx.innerHTML = seg.paragraphs.map(p => `<p>${p}</p>`).join("");
     ui.bar.classList.add("on"); ui.seek.value = 0; ui.tx.classList.remove("on"); ui.txBtn.setAttribute("aria-pressed", "false");
     const p = audio.play(); p.catch(() => { ui.play.textContent = "▶"; }); return p;
@@ -159,7 +159,7 @@
     if (p) p.then(() => ui.prompt.classList.remove("on")).catch(() => { ui.bar.classList.remove("on"); ui.prompt.classList.add("on"); });
   }
 
-  fetch(base + "segments.json").then(r => r.json()).then(list => {
+  fetch(base + "segments.json", { cache: "no-cache" }).then(r => r.json()).then(list => {
     segs = list; build();
     document.body.classList.toggle("c4n-off", !enabled());
     // The model page is the landing tab in the shell; standalone pages offer the welcome themselves.
@@ -167,5 +167,5 @@
     if (!embedded || page === "model") setTimeout(() => offerWelcome(false), 600);
   }).catch(() => {});
 
-  window.C4Narrator = { start, stop, setEnabled, enabled, onSelect };
+  window.C4Narrator = { start, stop, setEnabled, enabled, onSelect, get el() { return audio; } };
 })();

@@ -1135,7 +1135,7 @@ window.addEventListener('resize',render);
       } else if (changed && previousState) {
         scene.restore(previousState);
       } else if (!previousState) {
-        scene.restore({chapter:1,progress:presenterCues[1].middle,playing:true});
+        scene.restore({chapter:0,progress:0,playing:true});
       }
     }
   }
