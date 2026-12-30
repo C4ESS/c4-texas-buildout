@@ -33,6 +33,7 @@ textarea{min-height:90px;resize:vertical}
 button.primary{background:var(--navy);color:#fff;border:0;border-radius:999px;padding:12px 26px;font:600 1rem Inter,system-ui,sans-serif;cursor:pointer}button.primary:disabled{background:#9aa3ad;cursor:not-allowed}
 .status{font-size:.9rem;color:var(--muted)}
 .done{display:none;background:#fff;border:1px solid var(--line);border-left:5px solid #16a34a;border-radius:10px;padding:18px 20px}.done.on{display:block}.done h2{border:0;margin:0 0 6px}
+.filelist{list-style:none;padding:0;margin:8px 0 0;font-size:.88rem}.filelist li{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#f4f5f7;border:1px solid var(--line);border-radius:6px;padding:5px 10px;margin:4px 0}.filelist button{border:0;background:transparent;color:var(--bad);font-weight:700;cursor:pointer}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .small{font-size:.8rem;color:var(--muted)}
 @media(max-width:760px){.steps,.cards,.grid,.g3{grid-template-columns:1fr}}
@@ -175,7 +176,7 @@ button.primary{background:var(--navy);color:#fff;border:0;border-radius:999px;pa
 <section class="block"><h2><span class="n">06</span> Equipment / other site data</h2>
   <p class="lead">Optional. Spec sheets and pricing, a site audit, panel schedule or load list, a single-line diagram, or demand-response program documents. Nothing to add? Skip it — we recommend best-fit equipment from the C4 line card and provide pricing.</p>
   <div class="grid">
-    <div class="full"><label class="f" for="docs">Attach documents</label><input id="docs" name="site_docs" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.jpg,.jpeg,.png"></div>
+    <div class="full"><label class="f" for="docs">Attach documents</label><input id="docs" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.jpg,.jpeg,.png"><p class="hint">Choose files as many times as you need — each pick is added to the list. Up to 25 MB each.</p><ul class="filelist" id="docList"></ul></div>
     <div class="full"><label class="f" for="attaching">What you're attaching</label><input id="attaching" name="attaching" type="text"></div>
     <div class="full"><label class="f">If you attached equipment, is it confirmed FEOC compliant?</label><div class="opts"><label><input type="radio" name="feoc" value="Yes, confirmed"> Yes, confirmed</label><label><input type="radio" name="feoc" value="No"> No</label><label><input type="radio" name="feoc" value="Not sure" checked> Not sure</label></div><p class="hint">Federal tax credits require equipment free of prohibited foreign-entity content. If you're not sure, we flag it for confirmation rather than assume.</p></div>
     <div class="full" id="drBlock" hidden><label class="f">Demand response programme</label><div class="opts"><label><input type="checkbox" name="dr_identify" value="yes"> I don't have programme documents: identify programmes for me</label></div></div>
@@ -285,6 +286,11 @@ async function inspect(file) {
 }
 function enable() { send.disabled = false; status.textContent = "Ready to submit."; }
 fileIn.addEventListener("change", () => inspect(fileIn.files[0]));
+/* Section 06 documents accumulate across picks; each is sent as its own site_docs part. */
+const docs = [], docsIn = $("#docs"), docList = $("#docList");
+function renderDocs() { docList.innerHTML = docs.map((d, i) => `<li><span>${d.name} <span class="small">(${(d.size / 1048576).toFixed(1)} MB)</span></span><button type="button" data-i="${i}" aria-label="Remove ${d.name}">Remove</button></li>`).join(""); }
+docsIn.addEventListener("change", () => { for (const d of docsIn.files) { if (d.size > 25 * 1048576) { alert(d.name + " is over 25 MB — please compress it or send it by email."); continue; } if (!docs.some(x => x.name === d.name && x.size === d.size)) docs.push(d); } docsIn.value = ""; renderDocs(); });
+docList.addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (b) { docs.splice(+b.dataset.i, 1); renderDocs(); } });
 ["dragover", "dragenter"].forEach(ev => drop.addEventListener(ev, e => e.preventDefault()));
 drop.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer.files[0]) { fileIn.files = e.dataTransfer.files; inspect(fileIn.files[0]); } });
 
@@ -297,6 +303,7 @@ f.addEventListener("submit", async e => {
   fd.set("reference", ref); fd.set("submitted_at", new Date().toISOString()); fd.set("source", location.hostname || "app");
   for (const k of ["also", "critical_loads", "starts_under_load"]) { const v = $$(`input[name="${k}"]:checked`).map(c => c.value); fd.delete(k); fd.set(k, v.join(", ")); }
   fd.set("file_report", JSON.stringify(fileReport || {}));
+  fd.delete("site_docs"); docs.forEach(d => fd.append("site_docs", d, d.name)); fd.set("site_docs_count", String(docs.length));
   send.disabled = true; status.textContent = "Sending…";
   try {
     if (WEBHOOK_URL) { const r = await fetch(WEBHOOK_URL, { method: "POST", body: fd }); if (!r.ok) throw new Error("HTTP " + r.status); }
