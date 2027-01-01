@@ -26,10 +26,11 @@
   "title": "Rates · who pays",
   "file": "assets/narration/03-rates.mp3",
   "paragraphs": [
-   "Transmission in Texas is paid for by everyone, in proportion to their share of the system's peaks. When very large new loads arrive, the question is whether they carry their own share or shift it onto everyone else.",
+   "Transmission in Texas is paid for by everyone, in proportion to their share of the system's peaks. When very large new loads arrive, the question is whether they carry their own share or shift it onto everyone else. The new twelve-peak rule keeps the data centers paying their share; it does not lower your bill, which still moves with the new lines. And because the charge now follows twelve monthly peaks, your own peak counts every month. That is the lever a battery pulls.",
    "This section shows both outcomes. The direction and size of the change for other customers depends on how much of the new load pays under the peak rule, and the panel states the share that is cost shift.",
    "Note the rule itself changed in December. Billing moves from four summer peaks to twelve monthly peaks in twenty-twenty-seven, with a transition. The model uses the new basis, and wherever you see \"the demand charges your tariff applies\", that is why."
-  ]
+  ],
+  "v": 2
  },
  {
   "id": "04-reliability",
@@ -48,9 +49,11 @@
   "paragraphs": [
    "This is the section that produces the signal. In the base case the verdict is a significant play: paybacks inside five years on bill savings, which clears most C&I hurdle rates. Here is how to read it.",
    "Read the two paybacks in order. The first uses bill savings only: the transmission peaks and the utility demand charge, which are contractual and measurable. The second adds demand-response payments and avoided outage losses, which depend on an aggregator contract and on the site's own outage history. The model shows them separately on purpose.",
+   "The cost behind both paybacks is net of the federal tax credit and a first-year tax write-off. That assumes equipment that passes the federal foreign-content rules, which the C4 line card does, and an owner with tax to offset. A school, a church, a city or a non-profit receives the credit as a cash refund instead, and has no write-off, so its payback runs longer; you can set the owner's tax position right above the tiles. The verdict is set on bill savings alone, the charges already on the customer's bill. Demand response and avoided outages are shown as upside, never as the case.",
    "The verdict line tells you how selective the opportunity is in the scenario you chose, and the stress cases are marked conditional on their build-out dates.",
    "What makes any of this real for a specific site is a week of recorded power-quality data at its main service. The model gets you to the right question; the survey answers it."
-  ]
+  ],
+  "v": 2
  },
  {
   "id": "06-map-today",
