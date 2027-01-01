@@ -8,7 +8,8 @@
    "There are two tabs. The Impact model works through the whole ERCOT system by region. The Grid map shows where the load is landing, and then follows an illustrative event from a shared feeder into a factory, a shopping strip, and a standalone restaurant.",
    "One rule carries through everything you will see. The ERCOT prices and flows on the map are live, and the two field sources at the bottom are real measurements. Everything else is a scenario or an illustration, with its assumptions stated. The scenario you pick on one tab carries over to the other.",
    "Press Listen on any panel for a short guide to it."
-  ]
+  ],
+  "v": 3
  },
  {
   "id": "02-impact-model",
@@ -19,7 +20,8 @@
    "Everything is recalculated from the scenario you pick. The base case energizes about thirty-six gigawatts of new data-center load by twenty-thirty; the fast build, about seventy-two, out of roughly one hundred and eighty requested. Those are scenario inputs, not forecasts, and every input is sourced at the bottom of the page.",
    "The base case gives a positive answer to the third question. The combination of rising transmission charges, the twelve-peak rule and a tighter reserve margin makes a battery behind the meter pay back on bill savings alone at a typical commercial or industrial site. That is the signal this app exists to test; the verdict line shows how it changes with the scenario.",
    "Below the summary, each section shows its own working: the rates, the reserve margin and congestion, and the battery case. If you move the one input slider, the whole page follows, and so does the map."
-  ]
+  ],
+  "v": 3
  },
  {
   "id": "03-rates",
@@ -30,7 +32,7 @@
    "This section shows both outcomes. The direction and size of the change for other customers depends on how much of the new load pays under the peak rule, and the panel states the share that is cost shift.",
    "Note the rule itself changed in December. Billing moves from four summer peaks to twelve monthly peaks in twenty-twenty-seven, with a transition. The model uses the new basis, and wherever you see \"the demand charges your tariff applies\", that is why."
   ],
-  "v": 2
+  "v": 3
  },
  {
   "id": "04-reliability",
@@ -40,20 +42,21 @@
    "Reliability has two scales. At the system scale, the reserve margin and the regional transmission headroom tell you whether supply and wires can keep up. The panel flags any region where the scenario pushes past its headroom; in the base case that is West Texas, the South and Central zone, and the North.",
    "At the local scale, the symptom is power quality. A large computing campus can change its draw by tens of megawatts in a second. On a stiff feeder that is a flicker; on a weak one, it is a voltage dip that resets equipment on the same line.",
    "This section explains the first scale. The Grid map tab takes the second one down to a single property."
-  ]
+  ],
+  "v": 3
  },
  {
   "id": "05-battery-case",
   "title": "The battery case · is there a play",
   "file": "assets/narration/05-battery-case.mp3",
   "paragraphs": [
-   "This is the section that produces the signal. In the base case the verdict is a significant play: paybacks inside five years on bill savings, which clears most C&I hurdle rates. Here is how to read it.",
+   "This is the section that produces the signal. In the base case the verdict is real but selective: on bill savings alone the payback is a little over five years for a taxable owner, and inside five wherever a credit bonus applies. Here is how to read it.",
    "Read the two paybacks in order. The first uses bill savings only: the transmission peaks and the utility demand charge, which are contractual and measurable. The second adds demand-response payments and avoided outage losses, which depend on an aggregator contract and on the site's own outage history. The model shows them separately on purpose.",
    "The cost behind both paybacks is net of the federal tax credit and a first-year tax write-off. That assumes equipment that passes the federal foreign-content rules, which the C4 line card does, and an owner with tax to offset. A school, a church, a city or a non-profit receives the credit as a cash refund instead, and has no write-off, so its payback runs longer; you can set the owner's tax position right above the tiles. The verdict is set on bill savings alone, the charges already on the customer's bill. Demand response and avoided outages are shown as upside, never as the case.",
    "The verdict line tells you how selective the opportunity is in the scenario you chose, and the stress cases are marked conditional on their build-out dates.",
    "What makes any of this real for a specific site is a week of recorded power-quality data at its main service. The model gets you to the right question; the survey answers it."
   ],
-  "v": 2
+  "v": 3
  },
  {
   "id": "06-map-today",
@@ -64,7 +67,7 @@
    "The moving dots are live. They run from the lower-priced hub toward the higher-priced one, and more dots mean more power moving. Their colour follows the spread between hub prices, refreshed every hour from ERCOT. A wide spread is the market's congestion signal, not proof of a physical constraint, and the status line above the legend gives the time it was read.",
    "Use the scenario buttons to load the regional model onto the map, and the seven-sixty-five-kilovolt toggle to see how the planned lines change each region's headroom. West Texas is gas-rich and wire-poor; Dallas–Fort Worth is the strongest network; Houston imports across one interface. South and Central Texas, the Austin–San Antonio corridor, is the region to watch: in the base case it is still over its headroom even with the full seven-sixty-five-kilovolt plan in service."
   ],
-  "v": 2
+  "v": 3
  },
  {
   "id": "07-clusters",
@@ -74,7 +77,8 @@
    "Click any cluster. The caption tells you how much of the regional load this scenario assigns to it, and whether its region is within, near, or over its transmission headroom.",
    "It also sets an assumption for the walkthrough below: a feeder strength typical of that area, strong around Dallas and Houston, weak in the Permian and along the Abilene corridor. That is a labelled assumption you can change in the feeder panel, not a measurement at anyone's site.",
    "A cluster selection does not mean a nearby customer has experienced a dip or an outage. It means: here is where the load is going, and here is what a feeder like this one would do with it."
-  ]
+  ],
+  "v": 3
  },
  {
   "id": "08-feeder-to-property",
@@ -84,7 +88,8 @@
    "Below the map, one shared feeder serves a large-load campus, a factory, a shopping strip, a standalone restaurant, and homes. Each has its own service connection. Choose the property that is closest to your own.",
    "Every property faces the same three events on one clock: a brief voltage dip, a demand peak, and a utility outage. Play, pause and scrub are shared, so if you pause halfway through a dip and switch properties, the feeder and the moment stay fixed and only the customer's equipment changes.",
    "Each scene is a photographic comparison. The left side is the business on utility power alone; the right side has a battery at its main. Drag the divider across the same equipment, or pick a close-up. The homes line in the feeder panel reminds you that the battery serves only the loads behind the business's own meter."
-  ]
+  ],
+  "v": 3
  },
  {
   "id": "09-three-events",
@@ -95,7 +100,8 @@
    "The demand peak comes from the property's own loads while the feeder stays normal. The battery supplies part of the peak behind the meter, and the sample bill beside the scene shows both billed demands at an illustrative fifteen dollars per kilowatt. Change the rate, or tick the box that assumes another interval set the peak, and watch the savings fall to zero.",
    "The outage is a separate utility interruption. The battery carries the stated load until service returns at minute thirty, and the panel shows the reserve left.",
    "Each event ends with one question for your site. Those are the questions worth answering."
-  ]
+  ],
+  "v": 3
  },
  {
   "id": "10-evidence",
@@ -105,6 +111,7 @@
    "Two things in this app are measurements. ERCOT recorded power swings of about fifty megawatts at a Texas crypto-mining site's grid connection, documented by the Pacific Northwest National Laboratory. And the Electric Power Research Institute describes how rapidly changing data-center load causes local flicker and other power-quality problems, and what mitigates them.",
    "Neither source gives a voltage reading or a production loss at any neighbor. So the scenes, the equipment responses, the dispatch and the savings you have just seen are illustrations built on stated assumptions, and the app says so wherever they appear.",
    "What turns an illustration into your numbers is a week of recorded data at your main service. It finds the real dips, tells us whether harmonics need a second look, and gives us the baseline to measure against once a system is in. That survey is the next step, and the first line of any proposal."
-  ]
+  ],
+  "v": 3
  }
 ]
