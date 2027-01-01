@@ -176,7 +176,7 @@ function render(){if(typeof inputsView==="function")inputsView();
  /* Plain-language rate tiles: the bill grows, but under the 12CP rule large loads pay for 85% of what they contracted, so the bigger bill is split across more billed kW. */
  const rc=R.rateChg*100, rateWord=Math.abs(rc)<3?"flat":(rc>0?`up ${n(rc,0)}%`:`down ${n(-rc,0)}%`), billGrow=R.tcos/A.tcos26-1;
  $("#rateline").textContent=S.alloc
-   ?`Bottom line: the wires bill grows by ${billGrow>=0.4&&billGrow<0.6?"about half":n(billGrow*100,0)+"%"}, but the new large loads pay most of it — as long as the 12CP rule holds.`
+   ?`Bottom line: the wires bill grows by ${billGrow>=0.4&&billGrow<0.6?"about half":n(billGrow*100,0)+"%"}, but the new large loads pay most of it — as long as the 12CP rule holds${rc>=3?`; your rate still rises ${n(rc,0)}% for the new lines`:""}.`
    :`Bottom line: the wires bill grows by ${n(billGrow*100,0)}% and, under the old four-afternoon rule, much of it lands on everyone else.`;
  $("#ratek").innerHTML=kpi([
   ["What Texas pays for wires each year",`$${n(R.tcos,1)}<small>B/yr</small>`,`up from $${n(A.tcos26,1)}B; the new 765 kV lines are $${n(33*S.built/100*A.arr,1)}B of it`],
